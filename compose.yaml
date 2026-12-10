@@ -1,0 +1,72 @@
+name: ciaicd-workspace
+services:
+  workspace:
+    image: ${WORKSPACE_IMAGE:-ciaicd/workspace:0.0.1}
+    privileged: true
+    cgroup: private
+    mem_limit: ${WORKSPACE_MEMORY_LIMIT:-4g}
+    memswap_limit: ${WORKSPACE_MEMORY_LIMIT:-4g}
+    environment:
+      CIAICD_ADMIN_USER: admin
+      CIAICD_ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+      CIAICD_DEVELOPER_BOOTSTRAP: "1"
+      CIAICD_DEVELOPER_CHECKOUTS: "1"
+      CIAICD_WORKBENCH_VERSIONS_DIR: /var/lib/ciaicd/workspace-versions
+      CIAICD_PUBLIC_URL: https://${WORKSPACE_HOST:?Set WORKSPACE_HOST to your DNS hostname}
+      CIAICD_TRUSTED_PROXIES: "${WORKSPACE_PROXY_IP:-172.31.246.2}"
+      CIAICD_WORKER_CONCURRENCY: "${WORKSPACE_WORKER_CONCURRENCY:-1}"
+      CIAICD_JOB_MAX_MEMORY_MIB: "${WORKSPACE_JOB_MAX_MEMORY_MIB:-2048}"
+      CIAICD_VAULT_MASTER_KEY_FILE: /run/secrets/vault_key
+    volumes:
+      - workspace-data:/var/lib/ciaicd
+      - workspace-docker:/var/lib/docker
+    secrets: [admin_password, vault_key]
+    networks:
+      default:
+        ipv4_address: ${WORKSPACE_APP_IP:-172.31.246.3}
+    stop_grace_period: 40s
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    environment:
+      WORKSPACE_HOST: "${WORKSPACE_HOST:?Set WORKSPACE_HOST to your DNS hostname}"
+    ports:
+      - "80:80"
+      - "443:443"
+    networks:
+      default:
+        ipv4_address: ${WORKSPACE_PROXY_IP:-172.31.246.2}
+    volumes:
+      - type: bind
+        source: ./Caddyfile
+        target: /etc/caddy/Caddyfile
+        read_only: true
+        bind:
+          create_host_path: false
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      workspace:
+        condition: service_healthy
+    mem_limit: 256m
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+secrets:
+  admin_password:
+    file: ${WORKSPACE_ADMIN_PASSWORD_FILE:-./admin-password}
+  vault_key:
+    file: ${WORKSPACE_VAULT_KEY_FILE:-./vault.key}
+
+volumes:
+  workspace-data:
+  workspace-docker:
+  caddy-data:
+  caddy-config:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${WORKSPACE_NETWORK_SUBNET:-172.31.246.0/28}
