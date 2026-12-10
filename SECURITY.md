@@ -1,4 +1,4 @@
-# CIAICD Workspace image security review
+# CIAICD Workspace verification
 
 ## Version 0.0.1
 
@@ -20,3 +20,11 @@ against the installed components.
   [Debian security tracker](https://security-tracker.debian.org/tracker/CVE-2023-45853)
 
 [Image tags and digests](https://hub.docker.com/r/ciaicd/workspace/tags)
+
+### Source code analysis
+
+SonarQube Community Build 26.12 analyzed the `v0.0.1` source snapshot, including
+the Rust server, web UI, Python tooling, and deployment configuration. The
+community Rust analyzer collected source metrics. This initial baseline had zero
+quality gate conditions to evaluate. The badge records the completed analysis
+for this release.

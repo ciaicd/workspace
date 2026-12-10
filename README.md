@@ -1,6 +1,7 @@
 # CIAICD Workspace
 
 [![Trivy — ARM64 and AMD64](https://img.shields.io/badge/Trivy-ARM64%20and%20AMD64-blue)](SECURITY.md)
+[![SonarQube — 0.0.1 analyzed](https://img.shields.io/badge/SonarQube-0.0.1%20analyzed-blue)](SECURITY.md#source-code-analysis)
 
 CIAICD Workspace brings Git, CI, an artifact registry, and MCP together in one
 self-hosted service. Connect agents to a project and follow their work in the
