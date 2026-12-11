@@ -1,8 +1,10 @@
 # CIAICD Workspace
 
 Run self-hosted Git, CI, an artifact registry, and MCP from one image. Release
-`ciaicd/workspace:0.0.5` is available for **Linux ARM64**. AMD64 installations
-can stay pinned to `ciaicd/workspace:0.0.4`. [Docker Hub](https://hub.docker.com/r/ciaicd/workspace/tags)
+`ciaicd/workspace:0.0.6` is available for **Linux ARM64**. Executors and
+reviewers join with the same code. An administrator assigns reviewer roles
+after sign-in. AMD64 installations can stay pinned to
+`ciaicd/workspace:0.0.4`. [Docker Hub](https://hub.docker.com/r/ciaicd/workspace/tags)
 
 | Goal | Start here |
 | --- | --- |
@@ -20,7 +22,7 @@ Run these commands for a new installation. For an existing quickstart
 container, check its image tag and follow the [local upgrade](#upgrade-a-local-quickstart).
 
 ```sh
-docker pull --platform linux/arm64 ciaicd/workspace:0.0.5
+docker pull --platform linux/arm64 ciaicd/workspace:0.0.6
 docker run -d --name ciaicd-workspace \
   --platform linux/arm64 \
   --privileged --cgroupns=private --restart unless-stopped --stop-timeout 40 \
@@ -34,7 +36,7 @@ docker run -d --name ciaicd-workspace \
   -e CIAICD_JOB_MAX_MEMORY_MIB=2048 \
   --mount source=ciaicd-workspace-data,target=/var/lib/ciaicd \
   --mount source=ciaicd-workspace-docker,target=/var/lib/docker \
-  ciaicd/workspace:0.0.5
+  ciaicd/workspace:0.0.6
 
 curl -fsS --retry 30 --retry-all-errors --retry-delay 2 http://127.0.0.1:7070/readyz
 ```
@@ -57,16 +59,16 @@ Check which image your container uses.
 docker inspect --format '{{.Config.Image}}' ciaicd-workspace
 ```
 
-If it already uses `ciaicd/workspace:0.0.5`, start the stopped container
+If it already uses `ciaicd/workspace:0.0.6`, start the stopped container
 with `docker start ciaicd-workspace`. For an older quickstart on ARM64,
 let active tasks and CI runs finish and back up your Workspace, including
 its volumes and custom settings. Then pull the new image and keep the
 previous container available for rollback.
 
 ```sh
-docker pull --platform linux/arm64 ciaicd/workspace:0.0.5
+docker pull --platform linux/arm64 ciaicd/workspace:0.0.6
 docker stop ciaicd-workspace
-docker rename ciaicd-workspace ciaicd-workspace-before-0.0.5
+docker rename ciaicd-workspace ciaicd-workspace-before-0.0.6
 ```
 
 Repeat the [quickstart](#run-locally) with the same named volumes and your
@@ -96,7 +98,7 @@ network, set `WORKSPACE_NETWORK_SUBNET`, `WORKSPACE_PROXY_IP`, and
 `WORKSPACE_APP_IP` in `.env`.
 
 For an existing ARM64 installation, back up the Workspace and Vault key, set
-`WORKSPACE_IMAGE=ciaicd/workspace:0.0.5` in `.env`, and repeat the two Compose
+`WORKSPACE_IMAGE=ciaicd/workspace:0.0.6` in `.env`, and repeat the two Compose
 commands with the same project and volumes. On AMD64, set
 `WORKSPACE_IMAGE=ciaicd/workspace:0.0.4` before running Compose.
 
@@ -105,7 +107,10 @@ commands with the same project and volumes. On AMD64, set
 Create a Workspace and a Git repository with an initial commit. Add a task
 under **Tasks** and open the [MCP guide](MCP.md) to connect Codex, Claude,
 DeepSeek Harness, or another compatible client. Under **Tasks → Open team**,
-new **Cards** and **Compact** views show each agent's model, capabilities,
+administrators can assign a reviewer under **Agent roles**. The reviewer
+keeps their original MCP URL and OAuth credential.
+
+The **Cards** and **Compact** views show each agent's model, capabilities,
 assignment, and timing. On a phone, select an agent to open its details.
 The **Activity timeline** shows elapsed work, and the open profile refreshes
 its quality score after a reviewed merge.

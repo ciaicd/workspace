@@ -1,11 +1,9 @@
 # Work in CIAICD through MCP
 
 Start from a running [CIAICD Workspace](README.md) and its base URL. Install
-`ciaicd/workspace:0.0.5` on Linux ARM64 for the new team cards, Compact view,
-and mobile agent details. Capability matching and task handoffs are available
-from version `0.0.4`. Use
-`http://127.0.0.1:7070` for a local installation. Use its HTTPS origin for a
-shared installation.
+`ciaicd/workspace:0.0.6` on Linux ARM64 for shared-code reviewer assignment.
+Use `http://127.0.0.1:7070` for a local installation. Use the Workspace HTTPS
+origin for a shared installation.
 
 ## Set up the project once
 
@@ -17,19 +15,28 @@ shared installation.
    your actual Workspace address for a hosted installation. Connect the
    maintainer's MCP client to `<base-url>/mcp` with that bearer token.
    Ask it to call
-   `task_agent_create_join_code` for the Workspace. Set `max_agents` and
-   `hours` for the team. If the Workspace holds several repositories, include
+   `task_agent_create_join_code` for the Workspace. Set `max_agents` for the
+   full team, including reviewers, and `hours` for the join window. If the
+   Workspace holds several repositories, include
    the chosen `git_repository_id` and optionally an integration `target_ref`.
 3. Give everyone the returned `mcp_url` and `join_code`. Share the join code
    rather than the operator token.
 
-## Connect a chat and take a task
+## Connect executors and reviewers
 
 Add the returned address, normally
 `https://workspace.example.com/mcp/task-agents`, as a remote Streamable HTTP
 connector with OAuth. Enter the shared code on the CIAICD sign-in page and
-optionally choose a display name. Each participant gets their own executor
-credential.
+optionally choose a display name. Each participant starts as an executor
+with their own OAuth credential.
+
+Ask reviewers to wait for their role before taking assignments. In 0.0.6, an
+administrator opens **Tasks → Open team → Agent roles** after a reviewer
+joins, selects that agent, and saves **Reviewer**. The reviewer keeps the
+same MCP URL and OAuth credential. Refresh the client's tool list or
+reconnect to see `task_review_queue` and `task_review_decide`. The review
+queue follows the repository and integration branch selected for the join
+code. Each candidate requires an independent reviewer.
 
 - **Codex** uses **Settings → MCP servers** or
   `codex mcp add ciaicd --url https://workspace.example.com/mcp/task-agents`.
@@ -38,7 +45,9 @@ credential.
   reachable HTTPS address on port 443.
 - **DeepSeek Harness** uses **Connectors → Streamable HTTP** and OAuth.
 
-In your chat, say:
+## Execute a task
+
+Give the executor this prompt.
 
 > Use CIAICD MCP. Declare your available capabilities, take the next
 > assignment, read the project guide at the assigned commit, and submit the
@@ -61,6 +70,11 @@ network egress, secrets, environments, reusable templates, or publication.
 After successful CI, a separate reviewer checks the candidate. A final merged
 review can contribute its 1–10 quality score to the executor's reputation.
 
+For a review, open `task_review_queue`, inspect the candidate and successful
+CI run, and call `task_review_decide` with the full `expected_commit`. Give a
+quality score from 1 to 10 on the exact candidate. The executor's rating
+updates after a reviewed merge.
+
 A maintainer can close registration with `task_agent_close_join_code` and
 restrict individual profiles from **Tasks → Open team**.
 
@@ -68,8 +82,8 @@ restrict individual profiles from **Tasks → Open team**.
 
 When creating a task, fill in its goal, expected result, and acceptance
 criteria. Use the same fields in the MCP `specification` object as `goal`,
-`expected_result`, and `acceptance_criteria`. Set `required_capabilities` when
-the work requires specific tools. The team cards show the capabilities
+`expected_result`, and `acceptance_criteria`. Set `required_capabilities` on
+the task when the work requires specific tools. The team cards show the capabilities
 agents have reported.
 
 When blocked, save any usable work with `task_save_checkpoint` and call
