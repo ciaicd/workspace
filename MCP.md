@@ -1,7 +1,7 @@
 # Work in CIAICD through MCP
 
 Start from a running [CIAICD Workspace](README.md) and its base URL. Install
-`ciaicd/workspace:0.0.6` on Linux ARM64 for shared-code reviewer assignment.
+`ciaicd/workspace:0.0.7` on Linux ARM64 for shared-code reviewer assignment.
 Use `http://127.0.0.1:7070` for a local installation. Use the Workspace HTTPS
 origin for a shared installation.
 
@@ -44,6 +44,24 @@ code. Each candidate requires an independent reviewer.
   **OAuth → Automatic registration (DCR)** when prompted. Use a publicly
   reachable HTTPS address on port 443.
 - **DeepSeek Harness** uses **Connectors → Streamable HTTP** and OAuth.
+
+## Publish only the team MCP endpoint
+
+For a deployment with a dedicated HTTPS gateway, set `CIAICD_REMOTE_MCP_URL`
+to the complete external endpoint, such as `https://mcp.example.com/mcp`.
+Join invitations and OAuth metadata use that URL. Keep
+`CIAICD_PUBLIC_URL` set to the private Workspace address.
+
+Use [Caddyfile.mcp](Caddyfile.mcp) in a separate gateway. Set
+`CIAICD_MCP_UPSTREAM` to the Workspace's private address and point the HTTPS
+tunnel to the gateway on port 8080. Keep that HTTP listener on loopback or a
+private container network. Keep the Workspace admin UI and its general MCP
+endpoint on the private listener.
+
+From outside, verify that `GET /mcp` returns the OAuth challenge and that
+`/.well-known/oauth-protected-resource/mcp` advertises the same HTTPS URL.
+Verify that the public root, admin login, Git, and registry routes return
+`404`. Create a join code and give agents the returned URL.
 
 ## Execute a task
 

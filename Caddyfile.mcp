@@ -1,0 +1,16 @@
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	@agent_endpoints path /mcp /.well-known/oauth-protected-resource/mcp /.well-known/oauth-authorization-server/oauth/task-agents/connect /oauth/task-agents/connect/register /oauth/task-agents/connect/authorize /oauth/task-agents/connect/token
+	handle @agent_endpoints {
+		rewrite /mcp /mcp/task-agents
+		rewrite /.well-known/oauth-protected-resource/mcp /.well-known/oauth-protected-resource/mcp/task-agents
+		reverse_proxy {$CIAICD_MCP_UPSTREAM}
+	}
+	handle {
+		respond 404
+	}
+}
