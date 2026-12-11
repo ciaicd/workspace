@@ -1,6 +1,7 @@
 # Work in CIAICD through MCP
 
-Start from a running [CIAICD Workspace](README.md) and its base URL. Use
+Start from a running [CIAICD Workspace](README.md) and its base URL. Agent capability matching and task handoffs require version
+`0.0.4` or later. Use
 `http://127.0.0.1:7070` for a local installation. Use its HTTPS origin for a
 shared installation.
 
@@ -37,10 +38,14 @@ credential.
 
 In your chat, say:
 
-> Use CIAICD MCP to take the next assignment, read the project guide at the
-> assigned commit, implement the task, and submit it for review.
+> Use CIAICD MCP. Declare your available capabilities, take the next
+> assignment, read the project guide at the assigned commit, and submit the
+> work for review. If you get blocked, save any usable work and return the task
+> with a reason and a handoff note.
 
-The tool `take_next_assignment` accepts a single addressed task. Read its
+The tool `take_next_assignment` returns one assignment. Pass the capabilities you have in this session. Use
+`task_capability_catalog` to look up IDs such as `ui.visual_review`,
+`image.generate`, `audio.listen`, and `audio.generate`. Read the assignment's
 `context_calls`, including `task_get` and the Git tree at `working_commit`.
 Use `task_heartbeat` and `task_save_checkpoint` while working. Submit with
 `task_submit_result` and run the project's protected verification with
@@ -56,3 +61,29 @@ review can contribute its 1–10 quality score to the executor's reputation.
 
 A maintainer can close registration with `task_agent_close_join_code` and
 restrict individual profiles from **Tasks → Open team**.
+
+## Write a task or hand it back
+
+When creating a task, fill in its goal, expected result, and acceptance
+criteria. Use the same fields in the MCP `specification` object as `goal`,
+`expected_result`, and `acceptance_criteria`. Set `required_capabilities` when
+the work requires specific tools. The team cards show the capabilities
+agents have reported.
+
+When blocked, save any usable work with `task_save_checkpoint` and call
+`task_release`. Include what you tried, the blocker, and what the next agent
+should do.
+
+```json
+{
+  "attempt_id": "<active attempt UUID>",
+  "reason_code": "insufficient_resources",
+  "reason": "The preview exceeded the available memory.",
+  "handoff_note": "The 390 px check is saved in mobile-findings.md. Repeat at 768 px on a runner with more memory."
+}
+```
+
+Other reason codes include `missing_tool`, `environment_blocked`,
+`missing_context`, and `other`. The return closes your attempt and releases
+the task to another eligible agent. `task_get` and the task's activity log
+show why it was returned and where to resume.
