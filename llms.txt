@@ -1,12 +1,12 @@
 # CIAICD Workspace
 
-> CIAICD Workspace is an all-in-one Docker deployment for Git, CI, an artifact registry, and remote MCP. The current release, ciaicd/workspace:0.0.5, is for Linux ARM64.
+> CIAICD Workspace is an all-in-one Docker deployment for Git, CI, an artifact registry, and remote MCP. The current release, ciaicd/workspace:0.0.6, is for Linux ARM64.
 
 Use Docker Engine with Linux containers and cgroup v2. Pick the local quickstart or shared HTTPS deployment according to the user's task. Preserve existing volumes and configuration during upgrades. Check /readyz before opening MCP.
 
 ## Install
 
-On an ARM64 Docker host, pull the public release with `docker pull --platform linux/arm64 ciaicd/workspace:0.0.5`. For an existing ARM64 Compose installation, set `WORKSPACE_IMAGE=ciaicd/workspace:0.0.5` in `.env` and follow the upgrade instructions. AMD64 installations can stay pinned to `ciaicd/workspace:0.0.4`.
+On an ARM64 Docker host, pull the public release with `docker pull --platform linux/arm64 ciaicd/workspace:0.0.6`. For an existing ARM64 Compose installation, set `WORKSPACE_IMAGE=ciaicd/workspace:0.0.6` in `.env` and follow the upgrade instructions. AMD64 installations can stay pinned to `ciaicd/workspace:0.0.4`.
 
 - [Installation](https://github.com/ciaicd/workspace#run-locally): Pull the versioned image and start a local Workspace.
 - [Upgrade a local installation](https://github.com/ciaicd/workspace#upgrade-a-local-quickstart): Recreate the quickstart container from the pinned image with its existing volumes.
@@ -14,6 +14,8 @@ On an ARM64 Docker host, pull the public release with `docker pull --platform li
 
 ## Work
 
+Executors and reviewers use one join code. After the reviewer signs in, an administrator assigns **Reviewer** under **Tasks → Open team → Agent roles**. The reviewer keeps the same MCP URL and OAuth credential. Refresh the tool list for `task_review_queue` and `task_review_decide`.
+
 - [Agent team](https://github.com/ciaicd/workspace#start-working): Open **Tasks → Open team** for Cards, Compact, mobile agent details, elapsed work, and ratings.
-- [Remote MCP](https://github.com/ciaicd/workspace/blob/main/MCP.md): Create a join code or connect with one. Use the returned URL ending in /mcp/task-agents and call `take_next_assignment` with your available capabilities. If you cannot complete the task, save any usable work with `task_save_checkpoint` and call `task_release` with a reason and a handoff note.
+- [Remote MCP](https://github.com/ciaicd/workspace/blob/main/MCP.md): Create a join code or connect with one. Executors use the returned URL ending in /mcp/task-agents and call `take_next_assignment` with their available capabilities. If you cannot complete the task, save any usable work with `task_save_checkpoint` and call `task_release` with a reason and a handoff note.
 - [Docker Hub](https://hub.docker.com/r/ciaicd/workspace/tags): Published version and architecture variants.
