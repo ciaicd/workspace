@@ -1,8 +1,8 @@
 # CIAICD Workspace
 
-Run self-hosted Git, CI, an artifact registry, and MCP from one image. The
-`ciaicd/workspace:0.0.4` tag includes Linux AMD64 and ARM64. Docker selects the
-right image automatically. [Docker Hub](https://hub.docker.com/r/ciaicd/workspace/tags)
+Run self-hosted Git, CI, an artifact registry, and MCP from one image. Release
+`ciaicd/workspace:0.0.5` is available for **Linux ARM64**. AMD64 installations
+can stay pinned to `ciaicd/workspace:0.0.4`. [Docker Hub](https://hub.docker.com/r/ciaicd/workspace/tags)
 
 | Goal | Start here |
 | --- | --- |
@@ -20,8 +20,9 @@ Run these commands for a new installation. For an existing quickstart
 container, check its image tag and follow the [local upgrade](#upgrade-a-local-quickstart).
 
 ```sh
-docker pull ciaicd/workspace:0.0.4
+docker pull --platform linux/arm64 ciaicd/workspace:0.0.5
 docker run -d --name ciaicd-workspace \
+  --platform linux/arm64 \
   --privileged --cgroupns=private --restart unless-stopped --stop-timeout 40 \
   --memory 4g --memory-swap 4g \
   -p 127.0.0.1:7070:7070 \
@@ -33,7 +34,7 @@ docker run -d --name ciaicd-workspace \
   -e CIAICD_JOB_MAX_MEMORY_MIB=2048 \
   --mount source=ciaicd-workspace-data,target=/var/lib/ciaicd \
   --mount source=ciaicd-workspace-docker,target=/var/lib/docker \
-  ciaicd/workspace:0.0.4
+  ciaicd/workspace:0.0.5
 
 curl -fsS --retry 30 --retry-all-errors --retry-delay 2 http://127.0.0.1:7070/readyz
 ```
@@ -56,19 +57,21 @@ Check which image your container uses.
 docker inspect --format '{{.Config.Image}}' ciaicd-workspace
 ```
 
-If it already uses `ciaicd/workspace:0.0.4`, start it with
-`docker start ciaicd-workspace`. For an older quickstart, back up your
-Workspace, including its volumes and any custom settings. Then pull the
-new image and free the container name.
+If it already uses `ciaicd/workspace:0.0.5`, start the stopped container
+with `docker start ciaicd-workspace`. For an older quickstart on ARM64,
+let active tasks and CI runs finish and back up your Workspace, including
+its volumes and custom settings. Then pull the new image and keep the
+previous container available for rollback.
 
 ```sh
-docker pull ciaicd/workspace:0.0.4
+docker pull --platform linux/arm64 ciaicd/workspace:0.0.5
 docker stop ciaicd-workspace
-docker rename ciaicd-workspace ciaicd-workspace-before-0.0.4
+docker rename ciaicd-workspace ciaicd-workspace-before-0.0.5
 ```
 
 Repeat the [quickstart](#run-locally) with the same named volumes and your
-existing options. Workspace applies the database migrations at startup.
+existing options. Workspace applies any pending database migrations at
+startup. Wait for `/readyz` and check that your projects and tasks are visible.
 
 ## Deploy on a server with HTTPS
 
@@ -92,15 +95,17 @@ with the installation backup. If the private subnet overlaps with another
 network, set `WORKSPACE_NETWORK_SUBNET`, `WORKSPACE_PROXY_IP`, and
 `WORKSPACE_APP_IP` in `.env`.
 
-For an existing installation, back up the Workspace and Vault key, set
-`WORKSPACE_IMAGE=ciaicd/workspace:0.0.4` in `.env`, and repeat the two Compose
-commands with the same project and volumes.
+For an existing ARM64 installation, back up the Workspace and Vault key, set
+`WORKSPACE_IMAGE=ciaicd/workspace:0.0.5` in `.env`, and repeat the two Compose
+commands with the same project and volumes. On AMD64, set
+`WORKSPACE_IMAGE=ciaicd/workspace:0.0.4` before running Compose.
 
 ## Start working
 
 Create a Workspace and a Git repository with an initial commit. Add a task
 under **Tasks** and open the [MCP guide](MCP.md) to connect Codex, Claude,
-DeepSeek Harness, or another compatible client. **Open team** shows agents
-waiting for or working on tasks, along with their reported capabilities.
-In 0.0.4, agents can return blocked tasks through MCP with their progress
-and a handoff note. The task log records the return for the next agent.
+DeepSeek Harness, or another compatible client. Under **Tasks → Open team**,
+new **Cards** and **Compact** views show each agent's model, capabilities,
+assignment, and timing. On a phone, select an agent to open its details.
+The **Activity timeline** shows elapsed work, and the open profile refreshes
+its quality score after a reviewed merge.

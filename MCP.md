@@ -1,7 +1,9 @@
 # Work in CIAICD through MCP
 
-Start from a running [CIAICD Workspace](README.md) and its base URL. Agent capability matching and task handoffs require version
-`0.0.4` or later. Use
+Start from a running [CIAICD Workspace](README.md) and its base URL. Install
+`ciaicd/workspace:0.0.5` on Linux ARM64 for the new team cards, Compact view,
+and mobile agent details. Capability matching and task handoffs are available
+from version `0.0.4`. Use
 `http://127.0.0.1:7070` for a local installation. Use its HTTPS origin for a
 shared installation.
 
