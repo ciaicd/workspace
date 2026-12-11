@@ -1,38 +1,26 @@
 # CIAICD Workspace
 
-[![Trivy — ARM64 and AMD64](https://img.shields.io/badge/Trivy-ARM64%20and%20AMD64-blue)](SECURITY.md)
-[![SonarQube — 0.0.1 analyzed](https://img.shields.io/badge/SonarQube-0.0.1%20analyzed-blue)](SECURITY.md#source-code-analysis)
+Run self-hosted Git, CI, an artifact registry, and MCP from one image. The
+`ciaicd/workspace:0.0.3` tag includes Linux AMD64 and ARM64. Docker selects the
+right image automatically. [Docker Hub](https://hub.docker.com/r/ciaicd/workspace/tags)
 
-CIAICD Workspace brings Git, CI, an artifact registry, and MCP together in one
-self-hosted service. Connect agents to a project and follow their work in the
-browser. [Images on Docker Hub](https://hub.docker.com/r/ciaicd/workspace)
+| Goal | Start here |
+| --- | --- |
+| Try Workspace on this computer | [Run locally](#run-locally) |
+| Host a Workspace for a team | [Deploy on a server with HTTPS](#deploy-on-a-server-with-https) |
+| Connect a chat and take a task | [Work through MCP](MCP.md) |
 
-## Choose an installation
-
-| Scenario | Deployment | Address |
-| --- | --- | --- |
-| Individual use on your computer | One Docker container | `http://127.0.0.1:7070` |
-| Shared server for a team | Docker Compose with Caddy | `https://workspace.example.com` |
-
-Release `0.0.1` supports `linux/arm64` and `linux/amd64` under the same tag.
-Docker selects the variant for its Linux engine automatically. Both installation
-methods use `ciaicd/workspace:0.0.1`.
-
-You need Docker Engine with Linux containers and cgroup v2. On macOS, use
-Docker Desktop or a compatible local Linux Docker context. The integrated
-worker runs its own Docker Engine inside a privileged container and requires
-a trusted host.
-
-To see which variant Docker selects, run:
-
-```sh
-docker pull ciaicd/workspace:0.0.1
-docker image inspect --format '{{.Os}}/{{.Architecture}}' ciaicd/workspace:0.0.1
-```
+Use Docker Engine with Linux containers and cgroup v2. The Workspace container
+runs its own Docker Engine for CI and requires privileged mode on a trusted host.
+Start with 2 vCPUs, 4 GiB of RAM, and 20 GB of storage.
 
 ## Run locally
 
+If the `ciaicd-workspace` container already exists, use `docker start ciaicd-workspace`
+to start that installation. Run these commands for a new installation.
+
 ```sh
+docker pull ciaicd/workspace:0.0.3
 docker run -d --name ciaicd-workspace \
   --privileged --cgroupns=private --restart unless-stopped --stop-timeout 40 \
   --memory 4g --memory-swap 4g \
@@ -45,72 +33,50 @@ docker run -d --name ciaicd-workspace \
   -e CIAICD_JOB_MAX_MEMORY_MIB=2048 \
   --mount source=ciaicd-workspace-data,target=/var/lib/ciaicd \
   --mount source=ciaicd-workspace-docker,target=/var/lib/docker \
-  ciaicd/workspace:0.0.1
+  ciaicd/workspace:0.0.3
+
+curl -fsS --retry 30 --retry-connrefused --retry-delay 2 http://127.0.0.1:7070/readyz
 ```
 
-Once the container is healthy, read the generated password and sign in as
-`admin`. [Open CIAICD Workspace](http://127.0.0.1:7070)
+Sign in as `admin` at [127.0.0.1:7070](http://127.0.0.1:7070). Read the
+generated password in a private terminal.
 
 ```sh
 docker exec ciaicd-workspace cat /var/lib/ciaicd/workspace/developer-admin-password
 ```
 
-Named volumes retain PostgreSQL, Git, Registry data, and the build cache when
-you replace the container. Stop it with `docker stop ciaicd-workspace` and start
-it again with `docker start ciaicd-workspace`.
+Named volumes hold PostgreSQL, Git, Registry data, and the CI cache.
+`docker stop ciaicd-workspace` stops the installation and preserves its data.
 
 ## Deploy on a server with HTTPS
 
-Point a DNS name to the server and allow inbound TCP ports 80 and 443. Clone
-this installation repository to get [compose.yaml](compose.yaml) and
-[Caddyfile](Caddyfile). Set the hostname in `.env` and create separate files for
-the administrator password and the Vault key.
+Point a DNS name to this host and allow inbound TCP ports 80 and 443.
+Get the [deployment files](https://github.com/ciaicd/workspace), then run these
+commands in the directory containing [compose.yaml](compose.yaml) and
+[Caddyfile](Caddyfile). Substitute your DNS name when creating `.env`.
 
 ```sh
-git clone https://github.com/ciaicd/workspace.git ciaicd-workspace
-cd ciaicd-workspace
 umask 077
-printf '%s\n' 'WORKSPACE_HOST=workspace.example.com' > .env
+test -s .env || printf '%s\n' 'WORKSPACE_HOST=workspace.example.com' > .env
 test -s admin-password || openssl rand -hex 32 > admin-password
 test -s vault.key || openssl rand -base64 32 > vault.key
-docker compose up -d --wait
+docker compose pull
+docker compose up -d --wait --wait-timeout 180
 ```
 
-Caddy obtains and renews the certificate. Check
-`https://workspace.example.com/readyz`, then sign in as `admin` with the password
-from `admin-password`. Git, the Registry, and MCP use the same HTTPS address.
-Caddy publishes the host ports. Keep `vault.key` to retain access to encrypted
-secrets after an upgrade or recovery.
+Caddy obtains the HTTPS certificate. Check `https://<your-host>/readyz` and
+sign in as `admin` with the password in `admin-password`. Keep `vault.key`
+with the installation backup. If the private subnet overlaps with another
+network, set `WORKSPACE_NETWORK_SUBNET`, `WORKSPACE_PROXY_IP`, and
+`WORKSPACE_APP_IP` in `.env`.
 
-If the Compose subnet `172.31.246.0/28` overlaps with an existing network, set
-`WORKSPACE_NETWORK_SUBNET` to an available subnet and choose two addresses in
-it using `WORKSPACE_PROXY_IP` and `WORKSPACE_APP_IP`.
+For an existing installation, back up the Workspace and Vault key, set
+`WORKSPACE_IMAGE=ciaicd/workspace:0.0.3` in `.env`, and repeat the two Compose
+commands with the same project and volumes.
 
-To upgrade, set the new image tag in `WORKSPACE_IMAGE` in `.env`, run
-`docker compose pull`, then run `docker compose up -d --wait`.
-`docker compose down` stops the deployment and retains its volumes. Keep the
-Vault key in your protected configuration backup.
+## Start working
 
-## Get started
-
-1. Select **Create workspace** to create a project.
-2. Open **MCP** and create a token for the project. Use the connection details
-   shown in the UI for Codex or your preferred MCP client.
-3. Track work in **Tasks**, branches in **Source code**, and checks in **CI runs**.
-4. Open **Releases** to get the image, Compose bundle, and deployment guide.
-
-## Resources
-
-On ARM64, a fresh deployment with PostgreSQL and integrated Docker used about
-130 MiB of RAM. A long-running local instance used about 400 MiB. Caddy added
-about 14 MiB in the HTTPS test. Initial data uses about 75 MiB. The compressed
-images download about 412 MB on ARM64 and 440 MB on AMD64. The tested ARM64
-installation uses 1.61 GB of Docker disk space for the image.
-Build caches, Git, artifacts, and project data grow over time. On macOS, the
-Linux Docker VM uses additional memory.
-
-For a small installation running one build at a time, start with 2 vCPUs,
-4 GiB of RAM, and 20 GB of SSD storage. Raise `WORKSPACE_WORKER_CONCURRENCY`
-together with `WORKSPACE_MEMORY_LIMIT` to run multiple builds. Peak memory
-depends on the projects you build. `WORKSPACE_JOB_MAX_MEMORY_MIB` limits
-memory per job and defaults to 2,048 MiB.
+Create a Workspace and a Git repository with an initial commit. Add a task
+under **Tasks** and open the [MCP guide](MCP.md) to connect Codex, Claude,
+DeepSeek Harness, or another compatible client. **Open team** shows agents
+waiting for or working on tasks.
