@@ -1,12 +1,12 @@
 # CIAICD Workspace
 
-> CIAICD Workspace is an all-in-one Docker deployment for Git, CI, an artifact registry, and remote MCP. The current release, ciaicd/workspace:0.0.6, is for Linux ARM64.
+> CIAICD Workspace is an all-in-one Docker deployment for Git, CI, an artifact registry, and remote MCP. The current release, ciaicd/workspace:0.0.7, is for Linux ARM64.
 
 Use Docker Engine with Linux containers and cgroup v2. Pick the local quickstart or shared HTTPS deployment according to the user's task. Preserve existing volumes and configuration during upgrades. Check /readyz before opening MCP.
 
 ## Install
 
-On an ARM64 Docker host, pull the public release with `docker pull --platform linux/arm64 ciaicd/workspace:0.0.6`. For an existing ARM64 Compose installation, set `WORKSPACE_IMAGE=ciaicd/workspace:0.0.6` in `.env` and follow the upgrade instructions. AMD64 installations can stay pinned to `ciaicd/workspace:0.0.4`.
+On an ARM64 Docker host, pull the public release with `docker pull --platform linux/arm64 ciaicd/workspace:0.0.7`. For an existing ARM64 Compose installation, set `WORKSPACE_IMAGE=ciaicd/workspace:0.0.7` in `.env` and follow the upgrade instructions. AMD64 installations can stay pinned to `ciaicd/workspace:0.0.4`.
 
 - [Installation](https://github.com/ciaicd/workspace#run-locally): Pull the versioned image and start a local Workspace.
 - [Upgrade a local installation](https://github.com/ciaicd/workspace#upgrade-a-local-quickstart): Recreate the quickstart container from the pinned image with its existing volumes.
