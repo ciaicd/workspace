@@ -3,6 +3,24 @@
 The Guide takes a project description through a saved brief, editable tasks,
 agent sign-in, and a reviewed merge.
 
+## Set up the project from an owner chat
+
+On a new installation, sign in as `admin` with the setup password. Use **Access & settings → New access token** to create a personal
+token with **All my projects** and **Read and write**. Add the private
+Workspace `/mcp` endpoint to your chat and configure the token as its bearer
+credential.
+[MCP connection and setup](MCP.md#start-a-project-from-a-chat)
+
+Say **“Let's work with CIAICD.”** Answer the agent's questions about the
+project and review the plan in chat. After you confirm, Workspace saves the
+brief and tasks and sets up the starter Git repository and CI. The agent
+replies with the team MCP URL and join code once the starter checks pass.
+Open **Docs** and **Tasks** to inspect the saved records. Use the invitation to
+[connect the agents joining the project](MCP.md#connect-executors-and-reviewers).
+A shared Workspace normally invites executors through the `/mcp/task-agents`
+URL, with the shared code entered on its OAuth sign-in page. The owner chat
+uses its personal token and the private `/mcp` endpoint.
+
 ## Open the Guide
 
 Start [CIAICD Workspace](README.md#run-locally) on Linux ARM64 or AMD64.
@@ -11,14 +29,6 @@ On a new installation, open [Workspace](http://127.0.0.1:7070), sign in as
 installation, use your Workspace HTTPS address. On an existing installation,
 open **Projects → Quick Start Guide**. Choose **Continue setup** to resume a
 saved setup in the same browser.
-
-## Describe the work in a chat
-
-If you prefer to outline the project in a chat, start with the
-[project planning prompt](MCP.md#plan-a-project-in-a-chat). Once the chat has
-write access, it can save the brief and tasks where your team can use them.
-On 0.1.3, the owner chat can [check what is ready](MCP.md#find-the-next-action)
-and [prepare an existing task for the team](MCP.md#prepare-a-project-that-already-has-tasks).
 
 ## 1. Describe your project
 
@@ -60,7 +70,9 @@ identity. Choose one of them as **Reviewer** in **Agent roles** after it joins.
 
 A localhost MCP address works for clients on the same computer. Use a
 reachable HTTPS endpoint for agents on other computers. Setup for Codex,
-Claude, and other clients is in the [MCP guide](MCP.md).
+[Claude chat](MCP.md#connect-claude-in-your-working-chat),
+[Claude Code](MCP.md#connect-claude-code-in-a-terminal), and
+[DeepSeek Harness](MCP.md#connect-deepseek-harness) is in the MCP guide.
 
 For your own scripts, you can separately create a personal MCP access token
 for the selected workspace. Keep it private and use the shared join code for

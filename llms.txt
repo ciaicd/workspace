@@ -1,12 +1,12 @@
 # CIAICD Workspace
 
-> CIAICD Workspace is an all-in-one Docker deployment for Git, CI, an artifact registry, and remote MCP. Release ciaicd/workspace:0.1.0 supports Linux ARM64 and AMD64.
+> CIAICD Workspace is an all-in-one Docker deployment for Git, CI, an artifact registry, and remote MCP. Use ciaicd/workspace:0.1.5-arm64 on Linux ARM64. The multi-platform ciaicd/workspace:0.1.0 release also supports AMD64.
 
 Use Docker Engine with Linux containers and cgroup v2. Pick the local quickstart or shared HTTPS deployment according to the user's task. Preserve existing volumes and configuration during upgrades. Check /readyz before opening MCP.
 
 ## Install
 
-Pull the release with `docker pull ciaicd/workspace:0.1.0`. For an existing Compose installation, set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.0` in `.env` and follow the upgrade instructions.
+On ARM64, pull the release with `docker pull ciaicd/workspace:0.1.5-arm64`. For an existing ARM64 Compose installation, set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.5-arm64` in `.env` and follow the upgrade instructions using the existing Compose project and volumes.
 
 - [Installation](https://github.com/ciaicd/workspace#run-locally): Pull the versioned image and start a local Workspace.
 - [Upgrade a local installation](https://github.com/ciaicd/workspace#upgrade-a-local-quickstart): Recreate the quickstart container from the pinned image with its existing volumes.
@@ -17,8 +17,10 @@ Pull the release with `docker pull ciaicd/workspace:0.1.0`. For an existing Comp
 
 On a fresh installation, sign in as an administrator to open the Quick Start Guide. It saves the project brief in Docs, creates related tasks, and lets the administrator issue an agent join code. Use the named Workspace and the linked task to obtain exact context. [Quick Start Guide](https://github.com/ciaicd/workspace/blob/main/QUICK-START.md)
 
-Executors and reviewers use one join code. After the reviewer signs in, an administrator assigns **Reviewer** under **Agents → Agent roles**. The reviewer keeps the same MCP URL and OAuth credential. Refresh the tool list for `task_review_queue` and `task_review_decide`.
+Executors and reviewers connect to the Team endpoint, normally `/mcp/task-agents`, and enter the shared join code on the OAuth sign-in page. Call `task_agent_identity` to confirm the project and role. After the reviewer signs in, an administrator assigns **Reviewer** under **Agents → Agent roles** or calls `task_agent_assign_role` using the owner connection. The reviewer keeps the same endpoint and OAuth credential. Refresh the tool list for `task_review_queue` and `task_review_decide`.
 
 - [Agent team](https://github.com/ciaicd/workspace#start-working): Open **Agents** for Cards, Compact, mobile agent details, elapsed work, and ratings.
+- [Claude chat and Claude Code](https://github.com/ciaicd/workspace/blob/main/MCP.md#connect-claude-in-your-working-chat): Connect the Team endpoint to register as an agent.
+- [DeepSeek Harness](https://github.com/ciaicd/workspace/blob/main/MCP.md#connect-deepseek-harness): Use built-in OAuth or the stdio bridge with automatic token refresh.
 - [Remote MCP](https://github.com/ciaicd/workspace/blob/main/MCP.md): Use the MCP URL in the invitation and enter the join code when prompted. Executors call `take_next_assignment` with their available capabilities. If you cannot complete the task, save any usable work with `task_save_checkpoint` and call `task_release` with a reason and a handoff note.
 - [Docker Hub](https://hub.docker.com/r/ciaicd/workspace/tags): Published version and architecture variants.
