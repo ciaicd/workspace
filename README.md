@@ -8,6 +8,7 @@ matching image. [Docker Hub](https://hub.docker.com/r/ciaicd/workspace/tags)
 | --- | --- |
 | Try Workspace on this computer | [Run locally](#run-locally) |
 | Set up a first project and invite agents | [Quick Start Guide](QUICK-START.md) |
+| Run on a Mac and share MCP over HTTPS | [Deploy on a Mac](MAC.md) |
 | Host a Workspace for a team | [Deploy on a server with HTTPS](#deploy-on-a-server-with-https) |
 | Connect a chat and take a task | [Work through MCP](MCP.md) |
 
