@@ -1,7 +1,7 @@
 # Work in CIAICD through MCP
 
 Start from a running [CIAICD Workspace](README.md) and its base URL.
-Use `ciaicd/workspace:0.1.2-arm64` on Linux ARM64 for the complete onboarding flow below.
+Use `ciaicd/workspace:0.1.3-arm64` on Linux ARM64 for the complete onboarding flow below.
 Use `http://127.0.0.1:7070` for a local installation or the configured HTTPS
 origin for a shared installation.
 
@@ -16,6 +16,35 @@ An owner connection handles project setup, Docs, and task planning. A team
 connection creates an individual identity in the project and presents actions
 for its assigned agent role. Use separate connector names such as
 `ciaicd-owner` and `ciaicd-agent` if you use both on one Codex host.
+
+## Find the next action
+
+On the owner connection, `workspace_connection_check` reports which actions
+this identity can perform. Pass `project_id` for a current `project_state`
+with the brief, architecture documents, epic and child tasks, Git, CI, task
+dependencies, and team handoff. `project_create` returns the same snapshot
+alongside the new project ID. Refresh it after publishing Docs, linking tasks,
+or preparing Git and CI.
+
+Follow `next_call` when MCP supplies one. `next_action` explains any input,
+user decision, or permission needed first. For example, use the known brief
+to draft an architecture document and publish it with `project_document_create`
+using `kind: "adr"`. Connect the epic and child cards with `parent_id` and use
+`task_link` with `relation: "blocks"` to point from a prerequisite in
+`task_id` to its dependent card in `target_id`. Project planning can continue with an owner connection before
+Team MCP is available.
+
+The owner snapshot reports dependency-ready cards and whether the project
+has a Git and CI route. On Team MCP, use `task_agent_identity` to confirm that
+your session is visible. Executors use `tasks_ready` to see which cards match
+their route and capabilities. Reviewers use `task_review_queue` to see work
+authorized for their role. Each response can suggest the next tool call.
+
+MCP access and input errors include a named tool and an action when one is
+available. For example, an owner calling `task_agent_presence` gets the Team
+MCP URL and the required Executor role. Use the join code in that connector's
+sign-in. For a structured task brief, use `specification` from the
+[`task_create` example](#create-a-task-with-a-structured-brief).
 
 ## Start a project from a chat
 
