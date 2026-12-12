@@ -13,7 +13,7 @@ services:
       CIAICD_DEVELOPER_CHECKOUTS: "1"
       CIAICD_WORKBENCH_VERSIONS_DIR: /var/lib/ciaicd/workspace-versions
       CIAICD_PUBLIC_URL: http://127.0.0.1:7070
-      CIAICD_REMOTE_MCP_URL: https://${WORKSPACE_MCP_HOST:?Set WORKSPACE_MCP_HOST to the new Mac's .ts.net hostname}/mcp
+      CIAICD_REMOTE_MCP_URL: https://${WORKSPACE_MCP_HOST:?Set WORKSPACE_MCP_HOST to your public DNS hostname}/mcp
       CIAICD_WORKER_CONCURRENCY: "${WORKSPACE_WORKER_CONCURRENCY:-1}"
       CIAICD_JOB_MAX_MEMORY_MIB: "${WORKSPACE_JOB_MAX_MEMORY_MIB:-2048}"
       CIAICD_VAULT_MASTER_KEY_FILE: /run/secrets/vault_key
@@ -30,8 +30,10 @@ services:
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     environment:
       CIAICD_MCP_UPSTREAM: workspace:7070
+      CIAICD_MCP_SITE: "${WORKSPACE_MCP_HOST:?Set WORKSPACE_MCP_HOST to your public DNS hostname}"
     ports:
-      - "127.0.0.1:8080:8080"
+      - "80:80"
+      - "443:443"
     volumes:
       - type: bind
         source: ./Caddyfile.mcp
@@ -39,6 +41,8 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - caddy-data:/data
+      - caddy-config:/config
     depends_on:
       workspace:
         condition: service_healthy
@@ -55,3 +59,5 @@ secrets:
 volumes:
   workspace-data:
   workspace-docker:
+  caddy-data:
+  caddy-config:
