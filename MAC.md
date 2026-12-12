@@ -1,21 +1,29 @@
 # Run CIAICD Workspace on a Mac
 
-[Docker Compose](compose.mac.yaml) starts Workspace and an MCP gateway. The
-owner uses [127.0.0.1:7070](http://127.0.0.1:7070) on this Mac. Teammates use
-`https://<this-mac>.<tailnet>.ts.net/mcp` with a Workspace join code. Tailscale
-Funnel provisions and renews the public HTTPS certificate. The gateway exposes
-the team MCP and its OAuth endpoints. [Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel)
+[Docker Compose](compose.mac.yaml) starts Workspace and a dedicated HTTPS MCP
+gateway. The owner uses [127.0.0.1:7070](http://127.0.0.1:7070) on this Mac.
+Teammates use `https://<your-host>/mcp` with a Workspace join code. Caddy
+provisions and renews the public TLS certificate for the DNS name you choose.
+[Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https)
+
+## Prepare the Mac and DNS
+
+Start [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/)
+and check that `docker compose` works in Terminal. Allow at least 4 GiB for
+Workspace plus memory for Docker Desktop and the gateway. Docker selects the
+ARM64 image on Apple Silicon and the AMD64 image on Intel.
+
+Use a public DNS name you control. Point its `A` record to the public IPv4
+address serving this Mac, or use an `AAAA` record for reachable IPv6. Allow
+inbound TCP 80 and 443 to reach Caddy on the Mac. For a Mac on a private IPv4
+network, forward these ports on the router to its LAN address. Keep any `AAAA`
+record aligned with a working IPv6 route. DNS changes may take a few minutes
+to reach public resolvers.
 
 ## Start a new installation
 
-Start [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/)
-and connect [Tailscale for macOS](https://tailscale.com/docs/install/mac). Have
-`docker compose` and `tailscale` available in Terminal. If the Tailscale CLI is
-missing, enable CLI integration in Tailscale Settings. [Tailscale CLI](https://tailscale.com/docs/reference/tailscale-cli?tab=macos)
-
-Allow at least 4 GiB for Workspace plus memory for the gateway and Docker
-Desktop. Docker selects the ARM64 image on Apple Silicon and the AMD64 image
-on Intel.
+Replace `workspace.example.com` with your hostname before running these
+commands.
 
 ```sh
 git clone https://github.com/ciaicd/workspace.git ciaicd-workspace
@@ -23,14 +31,7 @@ cd ciaicd-workspace
 (
   set -eu
   umask 077
-  if [ ! -s .env ]; then
-    workspace_mcp_host=$(tailscale status --json | plutil -extract Self.DNSName raw -o - -)
-    workspace_mcp_host=${workspace_mcp_host%.}
-    case "$workspace_mcp_host" in
-      *.ts.net) printf 'WORKSPACE_MCP_HOST=%s\n' "$workspace_mcp_host" > .env ;;
-      *) printf '%s\n' 'Connect Tailscale and enable MagicDNS, then retry.' >&2; exit 1 ;;
-    esac
-  fi
+  test -s .env || printf '%s\n' 'WORKSPACE_MCP_HOST=workspace.example.com' > .env
   test -s admin-password || openssl rand -hex 32 > admin-password
   test -s vault.key || openssl rand -base64 32 > vault.key
   docker compose -f compose.mac.yaml pull
@@ -38,14 +39,9 @@ cd ciaicd-workspace
 )
 ```
 
-Run the following command after Compose reports the services ready. If
-Tailscale asks you to enable Funnel or tailnet HTTPS, follow its approval link.
-The output shows the HTTPS hostname. [Funnel command](https://tailscale.com/docs/reference/tailscale-cli/funnel)
-
-```sh
-tailscale funnel --bg http://127.0.0.1:8080
-tailscale funnel status
-```
+Once public DNS and the ports are reachable, Caddy can request the HTTPS
+certificate. To follow issuance, use `docker compose -f compose.mac.yaml logs
+-f mcp-gateway`.
 
 ## Sign in and invite your team
 
@@ -53,21 +49,18 @@ Open [Workspace](http://127.0.0.1:7070) on the Mac and sign in as `admin` using
 the password in `admin-password`. Follow the [Quick Start Guide](QUICK-START.md)
 to set up the first project and share a team join code and the HTTPS MCP URL.
 
-Check the gateway from any network using the hostname that Funnel printed.
-The first request should return `401` with an OAuth `WWW-Authenticate`
-header. The metadata should advertise the same HTTPS MCP URL.
+From another network, check that `/mcp` returns `401` with an OAuth
+`WWW-Authenticate` header. The metadata should advertise the same HTTPS URL.
+Substitute your hostname in both commands.
 
 ```sh
-curl -i https://this-mac.example-tailnet.ts.net/mcp
-curl -fsS https://this-mac.example-tailnet.ts.net/.well-known/oauth-protected-resource/mcp
+curl -i https://workspace.example.com/mcp
+curl -fsS https://workspace.example.com/.well-known/oauth-protected-resource/mcp
 ```
 
-The Mac must be awake with Docker Desktop, Workspace, and Tailscale running
-for teammates to connect. Funnel runs in the background. To stop sharing, run
-`tailscale funnel --https=443 off`. Keep the `admin-password` and `vault.key`
-files with your private backup and preserve the `workspace-data` and
-`workspace-docker` Docker volumes.
+Keep the Mac awake and Docker Desktop running while teammates connect. Keep
+`admin-password` and `vault.key` with your private backup and preserve the
+`workspace-data`, `workspace-docker`, and `caddy-data` Docker volumes.
 
-For a DNS name you control with inbound TCP 80 and 443, use the
-[standard HTTPS Compose](README.md#deploy-on-a-server-with-https) to serve
-Workspace with a Caddy-managed certificate.
+For a deployment where the full Workspace uses an HTTPS address, see the
+[standard HTTPS Compose](README.md#deploy-on-a-server-with-https).
