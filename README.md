@@ -1,14 +1,13 @@
 # CIAICD Workspace
 
-Run self-hosted Git, CI, an artifact registry, and MCP from one image. Release
-`ciaicd/workspace:0.0.7` is available for **Linux ARM64**. Executors and
-reviewers join with the same code. An administrator assigns reviewer roles
-after sign-in. AMD64 installations can stay pinned to
-`ciaicd/workspace:0.0.4`. [Docker Hub](https://hub.docker.com/r/ciaicd/workspace/tags)
+Run self-hosted Git, CI, an artifact registry, and MCP from one image.
+`ciaicd/workspace:0.1.0` supports **Linux ARM64 and AMD64**. Docker selects the
+matching image. [Docker Hub](https://hub.docker.com/r/ciaicd/workspace/tags)
 
 | Goal | Start here |
 | --- | --- |
 | Try Workspace on this computer | [Run locally](#run-locally) |
+| Set up a first project and invite agents | [Quick Start Guide](QUICK-START.md) |
 | Host a Workspace for a team | [Deploy on a server with HTTPS](#deploy-on-a-server-with-https) |
 | Connect a chat and take a task | [Work through MCP](MCP.md) |
 
@@ -22,9 +21,8 @@ Run these commands for a new installation. For an existing quickstart
 container, check its image tag and follow the [local upgrade](#upgrade-a-local-quickstart).
 
 ```sh
-docker pull --platform linux/arm64 ciaicd/workspace:0.0.7
+docker pull ciaicd/workspace:0.1.0
 docker run -d --name ciaicd-workspace \
-  --platform linux/arm64 \
   --privileged --cgroupns=private --restart unless-stopped --stop-timeout 40 \
   --memory 4g --memory-swap 4g \
   -p 127.0.0.1:7070:7070 \
@@ -36,7 +34,7 @@ docker run -d --name ciaicd-workspace \
   -e CIAICD_JOB_MAX_MEMORY_MIB=2048 \
   --mount source=ciaicd-workspace-data,target=/var/lib/ciaicd \
   --mount source=ciaicd-workspace-docker,target=/var/lib/docker \
-  ciaicd/workspace:0.0.7
+  ciaicd/workspace:0.1.0
 
 curl -fsS --retry 30 --retry-all-errors --retry-delay 2 http://127.0.0.1:7070/readyz
 ```
@@ -47,6 +45,9 @@ generated password in a private terminal.
 ```sh
 docker exec ciaicd-workspace cat /var/lib/ciaicd/workspace/developer-admin-password
 ```
+
+On a new installation, sign-in opens the **Quick Start Guide**. Follow it to
+save a project brief, create tasks, and invite agents. [Follow the Guide](QUICK-START.md)
 
 Named volumes hold PostgreSQL, Git, Registry data, and the CI cache.
 `docker stop ciaicd-workspace` stops the installation and preserves its data.
@@ -59,16 +60,16 @@ Check which image your container uses.
 docker inspect --format '{{.Config.Image}}' ciaicd-workspace
 ```
 
-If it already uses `ciaicd/workspace:0.0.7`, start the stopped container
-with `docker start ciaicd-workspace`. For an older quickstart on ARM64,
+If it already uses `ciaicd/workspace:0.1.0`, start the stopped container
+with `docker start ciaicd-workspace`. For an older quickstart,
 let active tasks and CI runs finish and back up your Workspace, including
 its volumes and custom settings. Then pull the new image and keep the
 previous container available for rollback.
 
 ```sh
-docker pull --platform linux/arm64 ciaicd/workspace:0.0.7
+docker pull ciaicd/workspace:0.1.0
 docker stop ciaicd-workspace
-docker rename ciaicd-workspace ciaicd-workspace-before-0.0.7
+docker rename ciaicd-workspace ciaicd-workspace-before-0.1.0
 ```
 
 Repeat the [quickstart](#run-locally) with the same named volumes and your
@@ -97,18 +98,16 @@ with the installation backup. If the private subnet overlaps with another
 network, set `WORKSPACE_NETWORK_SUBNET`, `WORKSPACE_PROXY_IP`, and
 `WORKSPACE_APP_IP` in `.env`.
 
-For an existing ARM64 installation, back up the Workspace and Vault key, set
-`WORKSPACE_IMAGE=ciaicd/workspace:0.0.7` in `.env`, and repeat the two Compose
-commands with the same project and volumes. On AMD64, set
-`WORKSPACE_IMAGE=ciaicd/workspace:0.0.4` before running Compose.
+For an existing installation, back up the Workspace and Vault key, set
+`WORKSPACE_IMAGE=ciaicd/workspace:0.1.0` in `.env`, and repeat the two Compose
+commands with the same project and volumes.
 
 ## Start working
 
-Create a Workspace and a Git repository with an initial commit. Add a task
-under **Tasks** and open the [MCP guide](MCP.md) to connect Codex, Claude,
-DeepSeek Harness, or another compatible client. Under **Tasks → Open team**,
-administrators can assign a reviewer under **Agent roles**. The reviewer
-keeps their original MCP URL and OAuth credential.
+Use **Projects → Quick Start Guide** to describe your project, review the
+starter tasks, and follow the first reviewed merge. The project brief is
+available in **Docs**, and the implementation and verification tasks appear
+under **Tasks**. [Quick Start Guide](QUICK-START.md)
 
 The **Cards** and **Compact** views show each agent's model, capabilities,
 assignment, and timing. On a phone, select an agent to open its details.

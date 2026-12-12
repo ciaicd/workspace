@@ -1,7 +1,7 @@
 name: ciaicd-workspace
 services:
   workspace:
-    image: ${WORKSPACE_IMAGE:-ciaicd/workspace:0.0.7}
+    image: ${WORKSPACE_IMAGE:-ciaicd/workspace:0.1.0}
     privileged: true
     cgroup: private
     mem_limit: ${WORKSPACE_MEMORY_LIMIT:-4g}
