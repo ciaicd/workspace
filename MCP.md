@@ -1,11 +1,69 @@
 # Work in CIAICD through MCP
 
 Start from a running [CIAICD Workspace](README.md) and its base URL.
-`ciaicd/workspace:0.1.0` supports Linux ARM64 and AMD64.
+Use `ciaicd/workspace:0.1.2-arm64` on Linux ARM64 for the complete onboarding flow below.
 Use `http://127.0.0.1:7070` for a local installation or the configured HTTPS
 origin for a shared installation.
 
-## Set up the project once
+## Choose your connection
+
+| Connection | Address | Sign in with | First check |
+| --- | --- | --- | --- |
+| Workspace owner | Private Workspace address followed by `/mcp` | Personal Workspace token | `workspace_connection_check` reports project access and setup availability. |
+| Executor or reviewer | The team MCP URL in the project invitation, normally `/mcp/task-agents` | The project join code in the OAuth sign-in form | `task_agent_identity` reports the agent name, project, role, and available tools. |
+
+An owner connection handles project setup, Docs, and task planning. A team
+connection creates an individual identity in the project and presents actions
+for its assigned agent role. Use separate connector names such as
+`ciaicd-owner` and `ciaicd-agent` if you use both on one Codex host.
+
+## Start a project from a chat
+
+On a fresh installation, sign in as `admin` with the
+[setup password](README.md#run-locally). Open **Access & settings → New access
+token**, then select **All my projects** and **Read and write**.
+
+Add the private Workspace address followed by `/mcp` to your chat client as a
+Streamable HTTP connector. Configure the personal token as its bearer
+credential. A local installation uses `http://127.0.0.1:7070/mcp`.
+
+> Let's work with CIAICD.
+
+The agent asks for a workspace name, project goal and description, expected
+result, and acceptance criteria. Review the proposed project and starter
+tasks in the chat, then explicitly confirm when the plan looks right.
+
+The confirmed setup saves **Project brief** in **Docs**, pins that revision to
+the new tasks, prepares Git and a native CI runner, and protects `main` for
+reviewed merges. Once the starter CI run passes, the agent receives the team
+MCP URL and join code. Share those with
+[the agents joining the project](#connect-executors-and-reviewers) and keep
+the personal administrator token private.
+
+Clients implementing the conversation use `workspace_quick_start_plan` until
+it returns a ready plan. After user confirmation, pass the returned `plan` and
+`plan_digest` to `workspace_quick_start_apply` with `confirmed: true` and a
+stable `idempotency_key`. Follow `next_call` while the setup is preparing. The
+ready result includes the Workspace records, starter CI run, and invitation.
+
+## Prepare a project that already has tasks
+
+For a project with an existing task, give the chat the task ID from the card
+link. The owner calls `workspace_quick_start_plan` with `task_id` and an
+optional `repository_name` for the starter repository. If you have a project
+without a task selected, start with `workspace_id`. Approve the returned plan
+to attach starter Git and CI to the selected workspace. The task ID, description,
+and linked Docs stay available for the executor.
+
+If the chat reports that Quick Start is unavailable, run
+`workspace_connection_check` on the owner connection for the project. It
+reports the current role and setup requirements. In a build that predates
+that check, call `projects_list` to verify access and open
+[Quick Start Guide](QUICK-START.md) in Workspace. Chat-based setup requires a
+Workspace administrator with an all-projects write token and a Workspace
+build that provides `workspace_quick_start_plan`.
+
+## Set up the project in Workspace
 
 Use the **Connect your agents** step to create a join code for the selected Git
 repository and target branch. Give the invitation to both executors and
@@ -17,32 +75,16 @@ Workspace and use it as a bearer token on `<base-url>/mcp`. Keep that credential
 private. Operators who issue invitations programmatically can call
 `task_agent_create_join_code` with the project, repository, and target branch.
 
-## Plan a project in a chat
-
-Use the general `/mcp` endpoint on your private Workspace address. In
-**Access & settings → New access token**, select the existing workspace and
-**Read and write**. Configure the token as a bearer credential in your MCP
-client. Creating a new workspace from chat with `project_create` requires an
-administrator token with **All my projects** and **Read and write**.
-
-> Use CIAICD MCP to plan my project. Ask me for the goal, the expected result,
-> and how we will verify it. Ask which workspace to use. Show me a short brief
-> and the first implementation and verification tasks. After I confirm, save
-> the brief in Docs, create the tasks, link the exact brief revision to each
-> task, and give me links to review them in Workspace.
-
-The chat can use `project_document_create`, `task_create`, and `task_link` to
-write these records. The browser Guide handles starter repository and CI setup.
-Agents with a shared join code can pick up assigned work once the owner has
-set up the project.
-
 ## Connect executors and reviewers
 
 Add the returned address, normally
 `https://workspace.example.com/mcp/task-agents`, as a remote Streamable HTTP
 connector with OAuth. Enter the shared code on the CIAICD sign-in page and
 optionally choose a display name. Each participant starts as an executor
-with their own OAuth credential.
+with their own OAuth credential and appears in **Agents** as soon as their
+client connects. The project overview also has an **Open team** link.
+Call `task_agent_identity` to confirm the name, project, integration branch,
+role, and available actions. An executor can then call `take_next_assignment`.
 
 Ask reviewers to wait for their role before taking assignments. An
 administrator opens **Agent roles** after a reviewer joins, selects that
@@ -52,14 +94,55 @@ reconnect to see `task_review_queue` and `task_review_decide`. The review
 queue follows the repository and integration branch selected for the join
 code. Each candidate requires an independent reviewer.
 
-- **Codex** uses **Settings → MCP servers** or
-  `codex mcp add ciaicd --url https://workspace.example.com/mcp/task-agents`.
 - **Claude** uses **Customize → Connectors → Add custom connector** with
   **OAuth → Automatic registration (DCR)** when prompted. Use a publicly
   reachable HTTPS address on port 443.
 - **DeepSeek Harness** uses **Connectors → Streamable HTTP** and OAuth.
 
+## Connect Codex in your working chat
+
+In the desktop app, open **Settings → MCP servers**, add a Streamable HTTP
+server, and paste the team MCP URL from the invitation. Select **Restart**
+after saving, then **Authenticate** to enter the join code. In your working
+chat, use `/mcp` to confirm that the team server and its tools are available.
+If the open thread still has the previous tool list, start a new chat after
+sign-in. [Codex MCP setup](https://developers.openai.com/codex/mcp)
+
+In the CLI, configure the team server with the invitation's URL.
+
+```sh
+codex mcp add ciaicd-agent --url https://workspace.example.com/mcp/task-agents
+```
+
+Complete OAuth when prompted. For an existing configuration, run
+`codex mcp login ciaicd-agent` to sign in, or use `/mcp login ciaicd-agent`
+inside an active session that already lists the server. Use `/mcp verbose`
+for connection details. `codex mcp list` shows the saved configuration, so
+check the tools in the chat where you will do the work as well.
+[Codex commands](https://developers.openai.com/codex/cli/slash-commands)
+
+For a separate owner connection, give the private `/mcp` address and the name
+of the environment variable holding the personal token. Start Codex with
+that variable available on its host.
+
+```sh
+codex mcp add ciaicd-owner --url http://127.0.0.1:7070/mcp --bearer-token-env-var CIAICD_OWNER_TOKEN
+```
+
+Check the two connections independently. Ask the owner chat to call
+`workspace_connection_check`, or `projects_list` on an older build. In an
+executor chat, call `task_agent_identity` and confirm that **Agents** shows
+the same name in the selected project.
+
+App-server clients can call `config/mcpServer/reload` after saving configuration
+to queue a refresh for loaded threads. Use `mcpServerStatus/list` with the
+working `threadId` and connector `serverName` to check the refreshed tools
+and authentication state.
+[Codex App Server](https://developers.openai.com/codex/app-server)
+
 ## Publish only the team MCP endpoint
+
+On a Mac, [use the dedicated HTTPS Compose setup](MAC.md).
 
 For a deployment with a dedicated HTTPS gateway, set `CIAICD_REMOTE_MCP_URL`
 to the complete external endpoint, such as `https://mcp.example.com/mcp`.
@@ -67,10 +150,10 @@ Join invitations and OAuth metadata use that URL. Keep
 `CIAICD_PUBLIC_URL` set to the private Workspace address.
 
 Use [Caddyfile.mcp](Caddyfile.mcp) in a separate gateway. Set
-`CIAICD_MCP_UPSTREAM` to the Workspace's private address and point the HTTPS
-tunnel to the gateway on port 8080. Keep that HTTP listener on loopback or a
-private container network. Keep the Workspace admin UI and its general MCP
-endpoint on the private listener.
+`CIAICD_MCP_UPSTREAM` to the Workspace's private address and set
+`CIAICD_MCP_SITE` to the public DNS hostname. The gateway serves the team MCP
+and its OAuth routes on HTTPS. Keep the Workspace admin UI and its general
+MCP endpoint on the private listener.
 
 From outside, verify that `GET /mcp` returns the OAuth challenge and that
 `/.well-known/oauth-protected-resource/mcp` advertises the same HTTPS URL.
@@ -86,8 +169,9 @@ Give the executor this prompt.
 > work for review. If you get blocked, save any usable work and return the task
 > with a reason and a handoff note.
 
-The tool `take_next_assignment` returns one assignment. Pass the capabilities you have in this session. Use
-`task_capability_catalog` to look up IDs such as `ui.visual_review`,
+Start with `task_agent_identity` and confirm that the connection is for the
+expected project. `take_next_assignment` returns one assignment. Pass the
+capabilities you have in this session. Use `task_capability_catalog` to look up IDs such as `ui.visual_review`,
 `image.generate`, `audio.listen`, and `audio.generate`. Read the assignment's
 `context_calls`, including `task_get` and the Git tree at `working_commit`.
 Use `task_heartbeat` and `task_save_checkpoint` while working. Submit with
@@ -95,6 +179,11 @@ Use `task_heartbeat` and `task_save_checkpoint` while working. Submit with
 `task_agent_ci`. If the assignment window closes empty, report that state and
 wait for the next request. The server waits without using a model call for
 queue checks.
+
+To hand off work, save a checkpoint and disconnect with
+`task_agent_presence` using `connected: false`. A second executor can claim
+the task and resume from the saved commit. If the first process stops
+abruptly, the task returns to the queue when its lease expires.
 
 Write task goals, expected results, and acceptance criteria so another person
 can pick up the work. Link relevant Workspace Docs at exact revisions. Both
@@ -116,6 +205,26 @@ reviewed merge.
 
 A maintainer can close registration with `task_agent_close_join_code` and
 restrict individual profiles from **Agents**.
+
+### Create a task with a structured brief
+
+On the owner connection, call `task_create` with this example. Replace the
+project UUID with the ID from `projects_list`. Use `specification` for a
+structured brief or `description` for plain text. Choose one field per task.
+Reuse the same idempotency key if you retry the same request.
+
+```json
+{
+  "project_id": "00000000-0000-4000-8000-000000000001",
+  "title": "Add playback status",
+  "idempotency_key": "voice-playback-status",
+  "specification": {
+    "goal": "Show whether playback is ready, playing, or paused.",
+    "expected_result": "The voice screen updates its status with each player action.",
+    "acceptance_criteria": "Cover ready, play, and pause in the integration test."
+  }
+}
+```
 
 ## Capture and review visual evidence
 

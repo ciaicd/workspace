@@ -5,7 +5,7 @@ agent sign-in, and a reviewed merge.
 
 ## Open the Guide
 
-Start [CIAICD Workspace 0.1.0](README.md#run-locally) on Linux ARM64 or AMD64.
+Start [CIAICD Workspace](README.md#run-locally) on Linux ARM64 or AMD64.
 On a new installation, open [Workspace](http://127.0.0.1:7070), sign in as
 `admin` with the setup password, and select **Start setup**. On a shared
 installation, use your Workspace HTTPS address. On an existing installation,
@@ -17,6 +17,7 @@ saved setup in the same browser.
 If you prefer to outline the project in a chat, start with the
 [project planning prompt](MCP.md#plan-a-project-in-a-chat). Once the chat has
 write access, it can save the brief and tasks where your team can use them.
+On 0.1.2, the owner chat can also [prepare an existing task for the team](MCP.md#prepare-a-project-that-already-has-tasks).
 
 ## 1. Describe your project
 

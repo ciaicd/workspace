@@ -1,8 +1,18 @@
 # CIAICD Workspace
 
 Run self-hosted Git, CI, an artifact registry, and MCP from one image.
-`ciaicd/workspace:0.1.0` supports **Linux ARM64 and AMD64**. Docker selects the
-matching image. [Docker Hub](https://hub.docker.com/r/ciaicd/workspace/tags)
+The current ARM64 image is `ciaicd/workspace:0.1.2-arm64`. The multi-platform
+`ciaicd/workspace:0.1.0` image also supports AMD64.
+[Docker Hub](https://hub.docker.com/r/ciaicd/workspace/tags)
+
+The ARM64 update `ciaicd/workspace:0.1.2-arm64` adds Quick Start for existing
+projects, separate Owner and Team MCP connection checks, and checkpoint handoff
+between agents. For an ARM64 Compose deployment, set this image in its `.env`.
+Reuse the same Compose file and project when upgrading.
+
+```dotenv
+WORKSPACE_IMAGE=ciaicd/workspace:0.1.2-arm64
+```
 
 | Goal | Start here |
 | --- | --- |
@@ -20,9 +30,12 @@ Start with 2 vCPUs, 4 GiB of RAM, and 20 GB of storage.
 
 Run these commands for a new installation. For an existing quickstart
 container, check its image tag and follow the [local upgrade](#upgrade-a-local-quickstart).
+On ARM64, set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.2-arm64` in the same shell
+before running the block. The shell selects the multi-platform tag by default.
 
 ```sh
-docker pull ciaicd/workspace:0.1.0
+WORKSPACE_IMAGE=${WORKSPACE_IMAGE:-ciaicd/workspace:0.1.0}
+docker pull "$WORKSPACE_IMAGE"
 docker run -d --name ciaicd-workspace \
   --privileged --cgroupns=private --restart unless-stopped --stop-timeout 40 \
   --memory 4g --memory-swap 4g \
@@ -35,7 +48,7 @@ docker run -d --name ciaicd-workspace \
   -e CIAICD_JOB_MAX_MEMORY_MIB=2048 \
   --mount source=ciaicd-workspace-data,target=/var/lib/ciaicd \
   --mount source=ciaicd-workspace-docker,target=/var/lib/docker \
-  ciaicd/workspace:0.1.0
+  "$WORKSPACE_IMAGE"
 
 curl -fsS --retry 30 --retry-all-errors --retry-delay 2 http://127.0.0.1:7070/readyz
 ```
@@ -61,16 +74,16 @@ Check which image your container uses.
 docker inspect --format '{{.Config.Image}}' ciaicd-workspace
 ```
 
-If it already uses `ciaicd/workspace:0.1.0`, start the stopped container
-with `docker start ciaicd-workspace`. For an older quickstart,
-let active tasks and CI runs finish and back up your Workspace, including
-its volumes and custom settings. Then pull the new image and keep the
-previous container available for rollback.
+If the container uses the image you want, start it with
+`docker start ciaicd-workspace`. To upgrade, let active tasks and CI runs
+finish and back up your Workspace, including its volumes and custom settings.
+Set `WORKSPACE_IMAGE` in your shell to the tag you want to install. Pull the
+image and keep the previous container available for rollback.
 
 ```sh
-docker pull ciaicd/workspace:0.1.0
+docker pull "$WORKSPACE_IMAGE"
 docker stop ciaicd-workspace
-docker rename ciaicd-workspace ciaicd-workspace-before-0.1.0
+docker rename ciaicd-workspace ciaicd-workspace-before-upgrade
 ```
 
 Repeat the [quickstart](#run-locally) with the same named volumes and your
@@ -82,7 +95,9 @@ startup. Wait for `/readyz` and check that your projects and tasks are visible.
 Point a DNS name to this host and allow inbound TCP ports 80 and 443.
 Get the [deployment files](https://github.com/ciaicd/workspace), then run these
 commands in the directory containing [compose.yaml](compose.yaml) and
-[Caddyfile](Caddyfile). Substitute your DNS name when creating `.env`.
+[Caddyfile](Caddyfile). Substitute your DNS name when creating `.env`. On
+ARM64, set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.2-arm64` in `.env` before
+running `docker compose pull`.
 
 ```sh
 umask 077
@@ -100,7 +115,7 @@ network, set `WORKSPACE_NETWORK_SUBNET`, `WORKSPACE_PROXY_IP`, and
 `WORKSPACE_APP_IP` in `.env`.
 
 For an existing installation, back up the Workspace and Vault key, set
-`WORKSPACE_IMAGE=ciaicd/workspace:0.1.0` in `.env`, and repeat the two Compose
+`WORKSPACE_IMAGE` in `.env` to the desired tag, and repeat the two Compose
 commands with the same project and volumes.
 
 ## Start working
