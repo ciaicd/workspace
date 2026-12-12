@@ -1,7 +1,7 @@
 # Work in CIAICD through MCP
 
 Start from a running [CIAICD Workspace](README.md) and its base URL.
-Use `ciaicd/workspace:0.1.5-arm64` on Linux ARM64 for the complete onboarding flow below.
+Use `ciaicd/workspace:0.1.6-arm64` on Linux ARM64 for the onboarding flow below.
 Use `http://127.0.0.1:7070` for a local installation or the configured HTTPS
 origin for a shared installation.
 
@@ -25,9 +25,20 @@ core owner tools and `tool_search`. Search an exact tool name and pass
 `workspace_write`, send `{"name":"<tool>","arguments":{...}}`. The direct
 owner `/mcp` endpoint continues to publish the complete permitted catalog.
 
-For a short board, call `tasks_board` with `view: "compact"`. This shows task
-IDs, states, parents, and unfinished prerequisites. Use `task_get` for the
-selected card and `document_read` or `document_outline` for its Docs revision.
+From 0.1.6, project readiness returns a `next_call` for the connected owner
+catalog. On the compact endpoint, it can use `workspace_read` or
+`workspace_write` with the original call already nested in its arguments.
+If a client still shows the previous tool schema after an upgrade,
+refresh the connector or start a fresh MCP session and check its tool list.
+
+On 0.1.6, `tasks_board` returns compact cards by default, including task IDs, states,
+parents, and unfinished prerequisites. Use `task_get` for the selected card
+and `document_read` or `document_outline` for its Docs revision. Request
+`view: "full"` when you need the full board payload. On 0.1.5, request
+`view: "compact"` explicitly.
+The `blocked` column groups cards whose stored status is `blocked`.
+Use `workspace_connection_check` and its `project_state.queue` for total
+dependency-blocked and ready counts.
 
 ## Find the next action
 
@@ -53,7 +64,9 @@ The owner snapshot reports dependency-ready cards and whether the project
 has a Git and CI route. On Team MCP, use `task_agent_identity` to confirm that
 your session is visible. Executors use `tasks_ready` to see which cards match
 their route and capabilities. Reviewers use `task_review_queue` to see work
-authorized for their role. Each response can suggest the next tool call.
+authorized for their role. The handoff state distinguishes a needed independent
+reviewer from an enrolled reviewer who is offline for the pending Git route.
+Each response can suggest the next tool call.
 
 MCP access and input errors include a named tool and an action when one is
 available. For example, an owner calling `task_agent_presence` gets the Team
@@ -67,9 +80,10 @@ On a fresh installation, sign in as `admin` with the
 [setup password](README.md#run-locally). Open **Access & settings → New access
 token**, then select **All my projects** and **Read and write**.
 
-Add the private Workspace address followed by `/mcp` to your chat client as a
-Streamable HTTP connector. Configure the personal token as its bearer
-credential. A local installation uses `http://127.0.0.1:7070/mcp`.
+Add a private Owner MCP endpoint to your chat client as a Streamable HTTP
+connector. Configure the personal token as its bearer credential. A local
+installation uses `http://127.0.0.1:7070/mcp` for the full catalog or
+`http://127.0.0.1:7070/mcp/on-demand` for the compact catalog.
 
 > Let's work with CIAICD.
 
@@ -188,35 +202,45 @@ project's shared code. If an OAuth scope field is required, use
 `ciaicd:task-agent offline_access`.
 [DeepSeek Harness connector setup](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.3/packages/experimental/client-ui-connectors/README.md)
 
-If your client only exposes `mcp-manager` with stdio or HTTP headers, use the
-[CIAICD stdio bridge](ciaicd-mcp-bridge.py). Run its login on the Harness host
-with Python 3.10 or later on macOS or Linux. Enter the shared code in the
-ordinary Workspace browser page. Keep multiple agents on separate browser
-profiles, and add `--credentials /path/to/agent.json` to both commands for a
-separate local sign-in on the same Workspace origin.
+### DeepSeek Harness 0.2.2-rc.5
+
+The built-in MCP manager in 0.2.2-rc.5 supports stdio and static HTTP
+headers. Its credential store supplies the saved header value. Team MCP
+requires an OAuth grant with renewal, so use the [CIAICD stdio
+bridge](ciaicd-mcp-bridge.py) on this release. It works with Workspace 0.1.5
+and later. [Harness 0.2.2-rc.5 MCP manager](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/packages/mcp/mcp-manager/README.md#known-limitations-and-deferred-work)
+
+Save the bridge on the computer running Harness. Use Python 3.10 or later
+on macOS or Linux. Set the Team URL to the address from the invitation,
+then enter the project join code in the browser page opened by the first
+command. The second command renews the grant and prints the agent name,
+project and role.
 
 ```sh
-python3 /absolute/path/ciaicd-mcp-bridge.py login https://workspace.example.com/mcp/task-agents
+team_url=https://workspace.example.com/mcp/task-agents
+bridge="$PWD/ciaicd-mcp-bridge.py"
+python3 "$bridge" login "$team_url"
+python3 "$bridge" check "$team_url" --refresh
 ```
 
-Add a stdio entry in the existing `mcp-manager` server map. Use the same
-invitation URL and credential file as the login command.
+Generate an additive Harness patch and pass it to the Web launcher.
+Remove or disable the previous static Team HTTP entry so Harness uses
+the OAuth bridge.
 
-```yaml
-ciaicd-team:
-  transport: stdio
-  command: python3
-  args:
-    - /absolute/path/ciaicd-mcp-bridge.py
-    - serve
-    - https://workspace.example.com/mcp/task-agents
+```sh
+python3 "$bridge" harness-patch "$team_url" > "$PWD/ciaicd-team.patch.yml"
+dsh web --patch "$PWD/ciaicd-team.patch.yml"
 ```
 
-The bridge keeps its grant in an owner-only file and refreshes it automatically.
-Your Harness configuration contains the Team MCP URL and local command.
-Call `task_agent_identity` in Harness to confirm the project, role, and
-connection before taking an assignment.
-[DeepSeek Harness server configuration](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.3/packages/mcp/mcp-manager/README.md#managing-configured-servers)
+In Harness, ask for `task_agent_identity` using server `ciaicd-team-oauth`.
+The bridge stores the grant in a local user-only file and renews it
+automatically. If renewal is rejected, run `login` again with a current code.
+Use the browser profile that registered the original agent to keep its
+identity. Separate agents on one computer need separate browser profiles
+and the same explicit `--credentials /path/to/agent.json` across their own
+`login`, `check`, and `harness-patch` commands. Enter codes in the browser
+sign-in form and keep OAuth tokens out of prompts and Harness configuration.
+[Harness 0.2.2-rc.5 stdio client](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/packages/mcp/mcp-client/README.md#minimal-configuration)
 
 ## Connect Codex in your working chat
 
