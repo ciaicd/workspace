@@ -206,7 +206,7 @@ def sign_in(resource, path, *, open_browser):
     print("Workspace Team MCP sign-in completed.", file=sys.stderr)
 
 
-def access_token(resource, path, rejected=None):
+def access_token(resource, path, *, rejected=None, force_refresh=False):
     with locked(path):
         try:
             with private_file(path, os.O_RDONLY) as stream:
@@ -216,7 +216,8 @@ def access_token(resource, path, rejected=None):
         if current.get("resource") != resource:
             raise BridgeError("This login belongs to a different Team MCP URL.")
         endpoint = same_origin(resource, current.get("token_endpoint"))
-        if current["expires_at"] > time.time() + 30 and current["access_token"] != rejected:
+        if (not force_refresh and current["expires_at"] > time.time() + 30
+                and current["access_token"] != rejected):
             return current["access_token"]
         try:
             response = http_json(endpoint, form=True, data={"client_id": current["client_id"],
@@ -230,6 +231,63 @@ def access_token(resource, path, rejected=None):
         return current["access_token"]
 
 
+def mcp_request(resource, path, message, version=None):
+    token = access_token(resource, path)
+    headers = {"Authorization": "Bearer " + token, "Accept": "application/json, text/event-stream"}
+    if version:
+        headers["MCP-Protocol-Version"] = version
+    try:
+        return http_json(resource, data=message, headers=headers)
+    except HTTPError as error:
+        if error.code != 401:
+            raise
+    headers["Authorization"] = "Bearer " + access_token(resource, path, rejected=token)
+    try:
+        return http_json(resource, data=message, headers=headers)
+    except HTTPError as error:
+        if error.code == 401:
+            raise BridgeError("Workspace rejected the renewed Team credential. Run the bridge login command again.") from error
+        raise
+
+
+def check(resource, path, *, force_refresh):
+    if force_refresh:
+        access_token(resource, path, force_refresh=True)
+    hello = mcp_request(resource, path, {
+        "jsonrpc": "2.0", "id": 1, "method": "initialize",
+        "params": {"protocolVersion": "2025-11-25", "capabilities": {},
+                   "clientInfo": {"name": "CIAICD bridge check", "version": "1"}},
+    })
+    version = (hello or {}).get("result", {}).get("protocolVersion")
+    if not version:
+        raise BridgeError("Workspace did not initialize a Team MCP session.")
+    mcp_request(resource, path, {"jsonrpc": "2.0", "method": "notifications/initialized"}, version)
+    reply = mcp_request(resource, path, {
+        "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+        "params": {"name": "task_agent_identity", "arguments": {}},
+    }, version)
+    result = (reply or {}).get("result", {})
+    identity = result.get("structuredContent", {})
+    if result.get("isError") or not identity.get("agent_id") or not identity.get("project"):
+        raise BridgeError("Workspace did not return a Team agent identity. Run the bridge login command again.")
+    print(json.dumps({key: identity[key] for key in ("agent_id", "name", "project", "role",
+                     "presence_session_id") if key in identity}, ensure_ascii=False))
+
+
+def harness_patch(resource, path):
+    print(json.dumps([{"insert": [{
+        "id": "ciaicd-team-oauth",
+        "name": "@deepseek-ai/dsh-mcp-client",
+        "config": {
+            "serverName": "ciaicd-team-oauth",
+            "transport": "stdio",
+            "command": str(Path(sys.executable).absolute()),
+            "args": [str(Path(__file__).resolve()), "serve", resource,
+                     "--credentials", str(path.absolute())],
+        },
+    }]}], indent=2))
+
+
 def serve(resource, path):
     version = None
     for line in sys.stdin.buffer:
@@ -238,17 +296,7 @@ def serve(resource, path):
             message = json.loads(line)
             if not isinstance(message, dict) or message.get("jsonrpc") != "2.0":
                 raise BridgeError("Expected a JSON-RPC 2.0 object from Harness.")
-            token = access_token(resource, path)
-            headers = {"Authorization": "Bearer " + token, "Accept": "application/json, text/event-stream"}
-            if version:
-                headers["MCP-Protocol-Version"] = version
-            try:
-                reply = http_json(resource, data=message, headers=headers)
-            except HTTPError as error:
-                if error.code != 401:
-                    raise
-                headers["Authorization"] = "Bearer " + access_token(resource, path, rejected=token)
-                reply = http_json(resource, data=message, headers=headers)
+            reply = mcp_request(resource, path, message, version)
             if reply is not None and message.get("method") == "initialize":
                 version = reply.get("result", {}).get("protocolVersion")
         except (BridgeError, HTTPError, URLError, OSError, ValueError, KeyError) as error:
@@ -262,16 +310,23 @@ def serve(resource, path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("login", "serve"))
+    parser.add_argument("command", choices=("login", "check", "harness-patch", "serve"))
     parser.add_argument("url", help="Team MCP URL copied from the Workspace project invitation")
     parser.add_argument("--credentials", type=Path, help="Use a separate local credential file for another project on the same origin")
     parser.add_argument("--no-browser", action="store_true", help="Print the sign-in URL without opening a browser")
+    parser.add_argument("--refresh", action="store_true", help="With check, renew the credential before checking identity")
     args = parser.parse_args()
+    if args.refresh and args.command != "check":
+        parser.error("--refresh requires the check command")
     try:
         origin(args.url)
         path = args.credentials.expanduser() if args.credentials else credentials_file(args.url)
         if args.command == "login":
             sign_in(args.url, path, open_browser=not args.no_browser)
+        elif args.command == "check":
+            check(args.url, path, force_refresh=args.refresh)
+        elif args.command == "harness-patch":
+            harness_patch(args.url, path)
         else:
             serve(args.url, path)
     except (BridgeError, HTTPError, URLError, OSError, ValueError, KeyError) as error:
