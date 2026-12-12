@@ -17,7 +17,8 @@ saved setup in the same browser.
 If you prefer to outline the project in a chat, start with the
 [project planning prompt](MCP.md#plan-a-project-in-a-chat). Once the chat has
 write access, it can save the brief and tasks where your team can use them.
-On 0.1.2, the owner chat can also [prepare an existing task for the team](MCP.md#prepare-a-project-that-already-has-tasks).
+On 0.1.3, the owner chat can [check what is ready](MCP.md#find-the-next-action)
+and [prepare an existing task for the team](MCP.md#prepare-a-project-that-already-has-tasks).
 
 ## 1. Describe your project
 

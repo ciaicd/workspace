@@ -36,7 +36,7 @@ cd ciaicd-workspace
   case "$(docker info --format '{{.Architecture}}')" in
     aarch64|arm64)
       grep -q '^WORKSPACE_IMAGE=' .env ||
-        printf '%s\n' 'WORKSPACE_IMAGE=ciaicd/workspace:0.1.2-arm64' >> .env
+        printf '%s\n' 'WORKSPACE_IMAGE=ciaicd/workspace:0.1.3-arm64' >> .env
       ;;
   esac
   test -s admin-password || openssl rand -hex 32 > admin-password
@@ -52,7 +52,7 @@ certificate. To follow issuance, use `docker compose -f compose.mac.yaml logs
 
 ## Upgrade an existing Apple Silicon installation
 
-Set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.2-arm64` in the existing `.env`.
+Set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.3-arm64` in the existing `.env`.
 In the same installation directory, run the two commands below to preserve
 the Workspace data, CI cache, and TLS certificates in their existing volumes.
 
