@@ -10,8 +10,9 @@ provisions and renews the public TLS certificate for the DNS name you choose.
 
 Start [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/)
 and check that `docker compose` works in Terminal. Allow at least 4 GiB for
-Workspace plus memory for Docker Desktop and the gateway. Docker selects the
-ARM64 image on Apple Silicon and the AMD64 image on Intel.
+Workspace plus memory for Docker Desktop and the gateway. The setup below
+selects the current ARM64 image on Apple Silicon. On Intel, Compose uses the
+AMD64 variant of `ciaicd/workspace:0.1.0`.
 
 Use a public DNS name you control. Point its `A` record to the public IPv4
 address serving this Mac, or use an `AAAA` record for reachable IPv6. Allow
@@ -32,6 +33,12 @@ cd ciaicd-workspace
   set -eu
   umask 077
   test -s .env || printf '%s\n' 'WORKSPACE_MCP_HOST=workspace.example.com' > .env
+  case "$(docker info --format '{{.Architecture}}')" in
+    aarch64|arm64)
+      grep -q '^WORKSPACE_IMAGE=' .env ||
+        printf '%s\n' 'WORKSPACE_IMAGE=ciaicd/workspace:0.1.2-arm64' >> .env
+      ;;
+  esac
   test -s admin-password || openssl rand -hex 32 > admin-password
   test -s vault.key || openssl rand -base64 32 > vault.key
   docker compose -f compose.mac.yaml pull
@@ -42,6 +49,17 @@ cd ciaicd-workspace
 Once public DNS and the ports are reachable, Caddy can request the HTTPS
 certificate. To follow issuance, use `docker compose -f compose.mac.yaml logs
 -f mcp-gateway`.
+
+## Upgrade an existing Apple Silicon installation
+
+Set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.2-arm64` in the existing `.env`.
+In the same installation directory, run the two commands below to preserve
+the Workspace data, CI cache, and TLS certificates in their existing volumes.
+
+```sh
+docker compose -f compose.mac.yaml pull
+docker compose -f compose.mac.yaml up -d --wait --wait-timeout 180
+```
 
 ## Sign in and invite your team
 
