@@ -1,0 +1,57 @@
+name: ciaicd-workspace
+services:
+  workspace:
+    image: ${WORKSPACE_IMAGE:-ciaicd/workspace:0.1.0}
+    privileged: true
+    cgroup: private
+    mem_limit: ${WORKSPACE_MEMORY_LIMIT:-4g}
+    memswap_limit: ${WORKSPACE_MEMORY_LIMIT:-4g}
+    environment:
+      CIAICD_ADMIN_USER: admin
+      CIAICD_ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+      CIAICD_DEVELOPER_BOOTSTRAP: "1"
+      CIAICD_DEVELOPER_CHECKOUTS: "1"
+      CIAICD_WORKBENCH_VERSIONS_DIR: /var/lib/ciaicd/workspace-versions
+      CIAICD_PUBLIC_URL: http://127.0.0.1:7070
+      CIAICD_REMOTE_MCP_URL: https://${WORKSPACE_MCP_HOST:?Set WORKSPACE_MCP_HOST to the new Mac's .ts.net hostname}/mcp
+      CIAICD_WORKER_CONCURRENCY: "${WORKSPACE_WORKER_CONCURRENCY:-1}"
+      CIAICD_JOB_MAX_MEMORY_MIB: "${WORKSPACE_JOB_MAX_MEMORY_MIB:-2048}"
+      CIAICD_VAULT_MASTER_KEY_FILE: /run/secrets/vault_key
+    ports:
+      - "127.0.0.1:7070:7070"
+    volumes:
+      - workspace-data:/var/lib/ciaicd
+      - workspace-docker:/var/lib/docker
+    secrets: [admin_password, vault_key]
+    stop_grace_period: 40s
+    restart: unless-stopped
+
+  mcp-gateway:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    environment:
+      CIAICD_MCP_UPSTREAM: workspace:7070
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - type: bind
+        source: ./Caddyfile.mcp
+        target: /etc/caddy/Caddyfile
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      workspace:
+        condition: service_healthy
+    mem_limit: 256m
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+secrets:
+  admin_password:
+    file: ${WORKSPACE_ADMIN_PASSWORD_FILE:-./admin-password}
+  vault_key:
+    file: ${WORKSPACE_VAULT_KEY_FILE:-./vault.key}
+
+volumes:
+  workspace-data:
+  workspace-docker:

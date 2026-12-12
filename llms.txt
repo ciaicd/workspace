@@ -10,6 +10,7 @@ Pull the release with `docker pull ciaicd/workspace:0.1.0`. For an existing Comp
 
 - [Installation](https://github.com/ciaicd/workspace#run-locally): Pull the versioned image and start a local Workspace.
 - [Upgrade a local installation](https://github.com/ciaicd/workspace#upgrade-a-local-quickstart): Recreate the quickstart container from the pinned image with its existing volumes.
+- [Mac installation](https://github.com/ciaicd/workspace/blob/main/MAC.md): Run Docker Compose on a Mac with a local owner console and public team MCP over HTTPS.
 - [Team installation](https://github.com/ciaicd/workspace#deploy-on-a-server-with-https): Deploy Docker Compose with HTTPS and persistent data.
 
 ## Work
