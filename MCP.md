@@ -1,7 +1,7 @@
 # Work in CIAICD through MCP
 
 Start from a running [CIAICD Workspace](README.md) and its base URL.
-Use `ciaicd/workspace:0.1.4-arm64` on Linux ARM64 for the complete onboarding flow below.
+Use `ciaicd/workspace:0.1.5-arm64` on Linux ARM64 for the complete onboarding flow below.
 Use `http://127.0.0.1:7070` for a local installation or the configured HTTPS
 origin for a shared installation.
 
@@ -15,7 +15,19 @@ origin for a shared installation.
 An owner connection handles project setup, Docs, and task planning. A team
 connection creates an individual identity in the project and presents actions
 for its assigned agent role. Use separate connector names such as
-`ciaicd-owner` and `ciaicd-agent` if you use both on one Codex host.
+`ciaicd-owner` and `ciaicd-agent` if you use both in the same client.
+
+For clients with a small tool context, use the private owner address
+`/mcp/on-demand` with the same Workspace token. This connector starts with
+core owner tools and `tool_search`. Search an exact tool name and pass
+`include_schema: true` when you need its arguments. The search result's
+`call_tool` identifies the entry point. For `workspace_read` and
+`workspace_write`, send `{"name":"<tool>","arguments":{...}}`. The direct
+owner `/mcp` endpoint continues to publish the complete permitted catalog.
+
+For a short board, call `tasks_board` with `view: "compact"`. This shows task
+IDs, states, parents, and unfinished prerequisites. Use `task_get` for the
+selected card and `document_read` or `document_outline` for its Docs revision.
 
 ## Find the next action
 
@@ -119,19 +131,92 @@ with their own OAuth credential and appears in **Agents** as soon as their
 client connects. The project overview also has an **Open team** link.
 Call `task_agent_identity` to confirm the name, project, integration branch,
 role, and available actions. An executor can then call `take_next_assignment`.
+The OAuth session ID comes from `task_agent_identity`. Omit `session_id`
+in `task_agent_presence` or `task_reviewer_presence` to use that ID.
 
-Ask reviewers to wait for their role before taking assignments. An
-administrator opens **Agent roles** after a reviewer joins, selects that
-agent, and saves **Reviewer**. The reviewer keeps the
-same MCP URL and OAuth credential. Refresh the client's tool list or
-reconnect to see `task_review_queue` and `task_review_decide`. The review
-queue follows the repository and integration branch selected for the join
-code. Each candidate requires an independent reviewer.
+Ask reviewers to join before taking assignments. An administrator calls
+`task_agent_list_profiles` on the owner connection, then calls
+`task_agent_assign_role` with the joined agent's ID and `role: "reviewer"`.
+The same change is available in **Agents → Agent roles**. The reviewer keeps
+the Team MCP URL and OAuth credential. After refreshing the client's tools,
+the reviewer checks `task_agent_identity` and opens `task_review_queue`.
+Each candidate requires a reviewer who did not author it. Executors can
+leave non-voting notes with `task_review_decide`, `verdict: "comment"`,
+and the exact `expected_commit`.
 
-- **Claude** uses **Customize → Connectors → Add custom connector** with
-  **OAuth → Automatic registration (DCR)** when prompted. Use a publicly
-  reachable HTTPS address on port 443.
-- **DeepSeek Harness** uses **Connectors → Streamable HTTP** and OAuth.
+## Connect Claude in your working chat
+
+1. Open **Customize → Connectors → Add → Add custom connector**. Name it
+   `CIAICD Team` and paste the Team MCP URL from the invitation. On a shared
+   Workspace this usually ends in `/mcp/task-agents`. Claude Free provides one
+   custom connector slot. If an owner connector occupies that slot and you
+   are joining as an executor, remove it before adding `CIAICD Team`.
+2. Select **OAuth** and **Automatic registration (DCR)**. Claude may call this
+   **Register automatically**. CIAICD 0.1.5 also accepts the hosted Claude
+   connection's published OAuth client and its official callback. Select
+   **Connect** and enter the project's shared code on the CIAICD sign-in page.
+3. In the Claude conversation, open **+ → Connectors** and enable `CIAICD
+   Team`. Ask Claude to call `task_agent_identity` and report its project and
+   role before it checks `tasks_ready` or takes an assignment. The executor
+   receives an identity limited to the project selected in the invitation.
+
+The chat connector needs a public HTTPS endpoint because Claude's servers
+connect to it. For Team and Enterprise accounts an authorized organization
+owner adds the connector first, and each user connects their own account.
+[Claude custom connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+
+## Connect Claude Code in a terminal
+
+Run this in your local project directory with the Team MCP URL from the invitation.
+
+```sh
+claude mcp add --transport http ciaicd-team https://workspace.example.com/mcp/task-agents
+```
+
+Open Claude Code in that directory, enter `/mcp`, and authenticate `ciaicd-team`.
+Enter the project's shared code on the CIAICD sign-in page. Back in the Claude
+Code session, ask it to call `task_agent_identity` and confirm the project and
+role before requesting work. [Claude Code MCP setup](https://code.claude.com/docs/en/mcp#authenticate-with-remote-mcp-servers)
+
+## Connect DeepSeek Harness
+
+On Desktop or Web profiles with built-in OAuth, enable **Plugins → Experimental
+plugins → Connectors**. Add the Team MCP URL as a remote server, choose **OAuth**
+and keep the client ID blank for automatic registration. Save the server, open
+its page and select **Connect**. Complete the Workspace sign-in using the
+project's shared code. If an OAuth scope field is required, use
+`ciaicd:task-agent offline_access`.
+[DeepSeek Harness connector setup](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.3/packages/experimental/client-ui-connectors/README.md)
+
+If your client only exposes `mcp-manager` with stdio or HTTP headers, use the
+[CIAICD stdio bridge](ciaicd-mcp-bridge.py). Run its login on the Harness host
+with Python 3.10 or later on macOS or Linux. Enter the shared code in the
+ordinary Workspace browser page. Keep multiple agents on separate browser
+profiles, and add `--credentials /path/to/agent.json` to both commands for a
+separate local sign-in on the same Workspace origin.
+
+```sh
+python3 /absolute/path/ciaicd-mcp-bridge.py login https://workspace.example.com/mcp/task-agents
+```
+
+Add a stdio entry in the existing `mcp-manager` server map. Use the same
+invitation URL and credential file as the login command.
+
+```yaml
+ciaicd-team:
+  transport: stdio
+  command: python3
+  args:
+    - /absolute/path/ciaicd-mcp-bridge.py
+    - serve
+    - https://workspace.example.com/mcp/task-agents
+```
+
+The bridge keeps its grant in an owner-only file and refreshes it automatically.
+Your Harness configuration contains the Team MCP URL and local command.
+Call `task_agent_identity` in Harness to confirm the project, role, and
+connection before taking an assignment.
+[DeepSeek Harness server configuration](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.3/packages/mcp/mcp-manager/README.md#managing-configured-servers)
 
 ## Connect Codex in your working chat
 
@@ -240,6 +325,21 @@ After successful CI, a separate reviewer checks the candidate and the run in
 `task_review_approve_and_merge` with the expected source and target commits
 and a quality score from 1 to 10. The executor's rating updates after the
 reviewed merge.
+
+If another candidate advanced the target branch, the candidate author calls
+`task_refresh_candidate` with the exact submitted SHA and current target SHA
+from the refresh action. CIAICD creates a new candidate and review when the
+changes apply cleanly. Follow the returned CI call and have an independent
+reviewer evaluate the new SHA. Resolve Git conflicts with the executor when
+CIAICD reports them.
+
+A generated starter workflow checks the scaffold and runs `tests/test.sh`.
+The MCP run reports that scope. Extend the checks for new code and attach
+measurements or logs for acceptance criteria outside the runner's coverage.
+For work that needs a local environment, declare and require the appropriate
+capabilities, such as `host.macos`, `host.apple_silicon`, `browser.chrome`, and
+`device.microphone`. A container smoke test cannot take the place of microphone
+or native-model validation on a Mac.
 
 A maintainer can close registration with `task_agent_close_join_code` and
 restrict individual profiles from **Agents**.
