@@ -12,6 +12,12 @@ installation, use your Workspace HTTPS address. On an existing installation,
 open **Projects → Quick Start Guide**. Choose **Continue setup** to resume a
 saved setup in the same browser.
 
+## Describe the work in a chat
+
+If you prefer to outline the project in a chat, start with the
+[project planning prompt](MCP.md#plan-a-project-in-a-chat). Once the chat has
+write access, it can save the brief and tasks where your team can use them.
+
 ## 1. Describe your project
 
 Write a short goal and a description in your own words. Include the expected

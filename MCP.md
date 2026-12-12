@@ -17,6 +17,25 @@ Workspace and use it as a bearer token on `<base-url>/mcp`. Keep that credential
 private. Operators who issue invitations programmatically can call
 `task_agent_create_join_code` with the project, repository, and target branch.
 
+## Plan a project in a chat
+
+Use the general `/mcp` endpoint on your private Workspace address. In
+**Access & settings → New access token**, select the existing workspace and
+**Read and write**. Configure the token as a bearer credential in your MCP
+client. Creating a new workspace from chat with `project_create` requires an
+administrator token with **All my projects** and **Read and write**.
+
+> Use CIAICD MCP to plan my project. Ask me for the goal, the expected result,
+> and how we will verify it. Ask which workspace to use. Show me a short brief
+> and the first implementation and verification tasks. After I confirm, save
+> the brief in Docs, create the tasks, link the exact brief revision to each
+> task, and give me links to review them in Workspace.
+
+The chat can use `project_document_create`, `task_create`, and `task_link` to
+write these records. The browser Guide handles starter repository and CI setup.
+Agents with a shared join code can pick up assigned work once the owner has
+set up the project.
+
 ## Connect executors and reviewers
 
 Add the returned address, normally
