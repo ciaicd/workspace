@@ -1,17 +1,17 @@
 # CIAICD Workspace
 
 Run self-hosted Git, CI, an artifact registry, and MCP from one image.
-The current ARM64 image is `ciaicd/workspace:0.1.3-arm64`. The multi-platform
+The current ARM64 image is `ciaicd/workspace:0.1.4-arm64`. The multi-platform
 `ciaicd/workspace:0.1.0` image also supports AMD64.
 [Docker Hub](https://hub.docker.com/r/ciaicd/workspace/tags)
 
-The ARM64 update `ciaicd/workspace:0.1.3-arm64` reports project preparation,
-current permissions, and the next available MCP action. It includes Quick Start
-for existing projects and checkpoint handoff. Set this image in the Compose
+The ARM64 update `ciaicd/workspace:0.1.4-arm64` supports project-scoped OAuth
+with `offline_access` for pinned Docs, visual evidence, and protected review.
+MCP guides agents from checkpoints to exact CI and reports the deployed build. Set this image in the Compose
 `.env`. Reuse the same Compose file and project when upgrading.
 
 ```dotenv
-WORKSPACE_IMAGE=ciaicd/workspace:0.1.3-arm64
+WORKSPACE_IMAGE=ciaicd/workspace:0.1.4-arm64
 ```
 
 | Goal | Start here |
@@ -30,7 +30,7 @@ Start with 2 vCPUs, 4 GiB of RAM, and 20 GB of storage.
 
 Run these commands for a new installation. For an existing quickstart
 container, check its image tag and follow the [local upgrade](#upgrade-a-local-quickstart).
-On ARM64, set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.3-arm64` in the same shell
+On ARM64, set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.4-arm64` in the same shell
 before running the block. The shell selects the multi-platform tag by default.
 
 ```sh
@@ -96,7 +96,7 @@ Point a DNS name to this host and allow inbound TCP ports 80 and 443.
 Get the [deployment files](https://github.com/ciaicd/workspace), then run these
 commands in the directory containing [compose.yaml](compose.yaml) and
 [Caddyfile](Caddyfile). Substitute your DNS name when creating `.env`. On
-ARM64, set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.3-arm64` in `.env` before
+ARM64, set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.4-arm64` in `.env` before
 running `docker compose pull`.
 
 ```sh

@@ -1,7 +1,7 @@
 # Work in CIAICD through MCP
 
 Start from a running [CIAICD Workspace](README.md) and its base URL.
-Use `ciaicd/workspace:0.1.3-arm64` on Linux ARM64 for the complete onboarding flow below.
+Use `ciaicd/workspace:0.1.4-arm64` on Linux ARM64 for the complete onboarding flow below.
 Use `http://127.0.0.1:7070` for a local installation or the configured HTTPS
 origin for a shared installation.
 
@@ -24,7 +24,10 @@ this identity can perform. Pass `project_id` for a current `project_state`
 with the brief, architecture documents, epic and child tasks, Git, CI, task
 dependencies, and team handoff. `project_create` returns the same snapshot
 alongside the new project ID. Refresh it after publishing Docs, linking tasks,
-or preparing Git and CI.
+or preparing Git and CI. The `build` field reports the packaged Workspace
+version, source revision, and MCP catalog SHA-256. These values also appear
+under `com.ciaicd/build` in the `initialize` metadata and in
+`task_agent_identity`.
 
 Follow `next_call` when MCP supplies one. `next_action` explains any input,
 user decision, or permission needed first. For example, use the known brief
@@ -74,6 +77,8 @@ it returns a ready plan. After user confirmation, pass the returned `plan` and
 `plan_digest` to `workspace_quick_start_apply` with `confirmed: true` and a
 stable `idempotency_key`. Follow `next_call` while the setup is preparing. The
 ready result includes the Workspace records, starter CI run, and invitation.
+The preview lists the code's validity in hours after issuance and its maximum
+number of new agents before you approve the setup.
 
 ## Prepare a project that already has tasks
 
@@ -203,10 +208,14 @@ expected project. `take_next_assignment` returns one assignment. Pass the
 capabilities you have in this session. Use `task_capability_catalog` to look up IDs such as `ui.visual_review`,
 `image.generate`, `audio.listen`, and `audio.generate`. Read the assignment's
 `context_calls`, including `task_get` and the Git tree at `working_commit`.
-Use `task_heartbeat` and `task_save_checkpoint` while working. Submit with
-`task_submit_result` and run the project's protected verification with
-`task_agent_ci`. If the assignment window closes empty, report that state and
-wait for the next request. The server waits without using a model call for
+Use `task_heartbeat` and `task_save_checkpoint` while working. File edits
+include the `operation` field, such as `write`. When the checkpoint is ready
+for review, follow the returned `next_action` to submit that exact commit with
+`task_submit_result`. Use a single-line summary of at most 240 UTF-8 bytes.
+After submission, follow `next_call` to run the protected CI workflow with
+`task_agent_ci`. Poll the exact run and hand the candidate to an independent
+reviewer when CI succeeds. If the assignment window closes empty, report that
+state and wait for the next request. The server waits without using a model call for
 queue checks.
 
 To hand off work, save a checkpoint and disconnect with
