@@ -287,6 +287,16 @@ for connection details. `codex mcp list` shows the saved configuration, so
 check the tools in the chat where you will do the work as well.
 [Codex commands](https://developers.openai.com/codex/cli/slash-commands)
 
+If Chrome accepted a join code on 0.1.7 and blocked the return to Codex,
+upgrade the ARM64 Workspace server to 0.1.8 and restart the login. Follow
+[Apple Silicon upgrade](MAC.md#upgrade-an-existing-apple-silicon-installation)
+or [standard HTTPS upgrade](README.md#deploy-on-a-server-with-https) for your
+installation. Leave the CLI running while you enter the code. Chrome
+returns to the registered local callback after the completion page opens.
+The completion page also offers **Continue to your MCP client**. After login
+completes, call `task_agent_identity` in the Team session to confirm your role
+and project. With an installation invitation, select the project first.
+
 For a separate owner connection, give the private `/mcp` address and the name
 of the environment variable holding the personal token. Start Codex with
 that variable available on its host.

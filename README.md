@@ -1,11 +1,15 @@
 # CIAICD Workspace
 
 Run self-hosted Git, CI, an artifact registry, and MCP from one image.
-The current ARM64 image is `ciaicd/workspace:0.1.7-arm64`. The multi-platform
+The current ARM64 image is `ciaicd/workspace:0.1.8-arm64`. The multi-platform
 `ciaicd/workspace:0.1.0` image also supports AMD64.
 [Docker Hub](https://hub.docker.com/r/ciaicd/workspace/tags)
 
-Workspace 0.1.7 uses one MCP path for Owner and Team access. Owners sign in
+Workspace 0.1.8 fixes the OAuth return to the registered callback in Chrome.
+The sign-in form keeps its same-origin policy, and callback registration and
+PKCE validation still apply. [Connect Codex through MCP](MCP.md#connect-codex-in-your-working-chat)
+
+Since 0.1.7, Workspace uses one MCP path for Owner and Team access. Owners sign in
 with a personal token. An administrator can issue one shared Team code for
 agents to sign in through OAuth and select projects on the same connection.
 Set the image in the Compose `.env` and reuse the same Compose file and
@@ -13,7 +17,7 @@ project when upgrading.
 [Connect agents through MCP](MCP.md#choose-your-connection)
 
 ```dotenv
-WORKSPACE_IMAGE=ciaicd/workspace:0.1.7-arm64
+WORKSPACE_IMAGE=ciaicd/workspace:0.1.8-arm64
 ```
 
 | Goal | Start here |
@@ -32,7 +36,7 @@ Start with 2 vCPUs, 4 GiB of RAM, and 20 GB of storage.
 
 Run these commands for a new installation. For an existing quickstart
 container, check its image tag and follow the [local upgrade](#upgrade-a-local-quickstart).
-On ARM64, set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.7-arm64` in the same shell
+On ARM64, set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.8-arm64` in the same shell
 before running the block. The shell selects the multi-platform tag by default.
 
 ```sh
@@ -98,7 +102,7 @@ Point a DNS name to this host and allow inbound TCP ports 80 and 443.
 Get the [deployment files](https://github.com/ciaicd/workspace), then run these
 commands in the directory containing [compose.yaml](compose.yaml) and
 [Caddyfile](Caddyfile). Substitute your DNS name when creating `.env`. On
-ARM64, set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.7-arm64` in `.env` before
+ARM64, set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.8-arm64` in `.env` before
 running `docker compose pull`.
 
 ```sh
