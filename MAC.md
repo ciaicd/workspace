@@ -1,9 +1,11 @@
 # Run CIAICD Workspace on a Mac
 
 [Docker Compose](compose.mac.yaml) starts Workspace and a dedicated HTTPS MCP
-gateway. The owner uses [127.0.0.1:7070](http://127.0.0.1:7070) on this Mac.
-Teammates use `https://<your-host>/mcp` with a Workspace join code. Caddy
-provisions and renews the public TLS certificate for the DNS name you choose.
+gateway. The owner uses [127.0.0.1:7070](http://127.0.0.1:7070) on this Mac
+and connects an Owner client to `http://127.0.0.1:7070/mcp`. Teammates use
+`https://<your-host>/mcp` and sign in with the shared Team join code. The
+public gateway serves Team MCP and OAuth. Caddy provisions and renews the
+public TLS certificate for the DNS name you choose.
 [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https)
 
 ## Prepare the Mac and DNS
@@ -36,7 +38,7 @@ cd ciaicd-workspace
   case "$(docker info --format '{{.Architecture}}')" in
     aarch64|arm64)
       grep -q '^WORKSPACE_IMAGE=' .env ||
-        printf '%s\n' 'WORKSPACE_IMAGE=ciaicd/workspace:0.1.6-arm64' >> .env
+        printf '%s\n' 'WORKSPACE_IMAGE=ciaicd/workspace:0.1.7-arm64' >> .env
       ;;
   esac
   test -s admin-password || openssl rand -hex 32 > admin-password
@@ -52,7 +54,7 @@ certificate. To follow issuance, use `docker compose -f compose.mac.yaml logs
 
 ## Upgrade an existing Apple Silicon installation
 
-Set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.6-arm64` in the existing `.env`.
+Set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.7-arm64` in the existing `.env`.
 In the same installation directory, run the two commands below to preserve
 the Workspace data, CI cache, and TLS certificates in their existing volumes.
 
@@ -65,7 +67,9 @@ docker compose -f compose.mac.yaml up -d --wait --wait-timeout 180
 
 Open [Workspace](http://127.0.0.1:7070) on the Mac and sign in as `admin` using
 the password in `admin-password`. Follow the [Quick Start Guide](QUICK-START.md)
-to set up the first project and share a team join code and the HTTPS MCP URL.
+to set up the first project, then use **Access & settings → Team MCP invitation**
+to create one code for the installation. Share that code and the public HTTPS
+MCP URL. Agents choose a project after signing in.
 
 From another network, check that `/mcp` returns `401` with an OAuth
 `WWW-Authenticate` header. The metadata should advertise the same HTTPS URL.

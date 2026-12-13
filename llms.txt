@@ -1,12 +1,12 @@
 # CIAICD Workspace
 
-> CIAICD Workspace is an all-in-one Docker deployment for Git, CI, an artifact registry, and remote MCP. Use ciaicd/workspace:0.1.6-arm64 on Linux ARM64. The multi-platform ciaicd/workspace:0.1.0 release also supports AMD64.
+> CIAICD Workspace is an all-in-one Docker deployment for Git, CI, an artifact registry, and remote MCP. Use ciaicd/workspace:0.1.7-arm64 on Linux ARM64. The multi-platform ciaicd/workspace:0.1.0 release also supports AMD64.
 
 Use Docker Engine with Linux containers and cgroup v2. Pick the local quickstart or shared HTTPS deployment according to the user's task. Preserve existing volumes and configuration during upgrades. Check /readyz before opening MCP.
 
 ## Install
 
-On ARM64, pull the release with `docker pull ciaicd/workspace:0.1.6-arm64`. For an existing ARM64 Compose installation, set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.6-arm64` in `.env` and follow the upgrade instructions using the existing Compose project and volumes.
+On ARM64, pull the release with `docker pull ciaicd/workspace:0.1.7-arm64`. For an existing ARM64 Compose installation, set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.7-arm64` in `.env` and follow the upgrade instructions using the existing Compose project and volumes.
 
 - [Installation](https://github.com/ciaicd/workspace#run-locally): Pull the versioned image and start a local Workspace.
 - [Upgrade a local installation](https://github.com/ciaicd/workspace#upgrade-a-local-quickstart): Recreate the quickstart container from the pinned image with its existing volumes.
@@ -17,9 +17,11 @@ On ARM64, pull the release with `docker pull ciaicd/workspace:0.1.6-arm64`. For 
 
 On a fresh installation, sign in as an administrator to open the Quick Start Guide. It saves the project brief in Docs, creates related tasks, and lets the administrator issue an agent join code. Use the named Workspace and the linked task to obtain exact context. [Quick Start Guide](https://github.com/ciaicd/workspace/blob/main/QUICK-START.md)
 
-Owners can connect to the private `/mcp/on-demand` endpoint for a small catalog and follow the returned `next_call` in the same session. `tasks_board` returns compact cards by default on 0.1.6. Read `project_state.queue` from `workspace_connection_check` for dependency blockers. Use `task_get` for card details.
+Owners can connect to the private `/mcp/on-demand` endpoint for a small catalog and follow the returned `next_call` in the same session. `tasks_board` returns compact cards by default. Read `project_state.queue` from `workspace_connection_check` for dependency blockers. Use `task_get` for card details.
 
-Executors and reviewers connect to the Team endpoint, normally `/mcp/task-agents`, and enter the shared join code on the OAuth sign-in page. Call `task_agent_identity` to confirm the project and role. After the reviewer signs in, an administrator assigns **Reviewer** under **Agents → Agent roles** or calls `task_agent_assign_role` using the owner connection. The reviewer keeps the same endpoint and OAuth credential. Refresh the tool list for `task_review_queue` and `task_review_decide`.
+On 0.1.7, Owner and Team access use the `/mcp` path. A standard HTTPS installation uses the same URL for both. The dedicated Team gateway keeps Owner access on the private Workspace address. Owners use a personal token. An administrator issues one shared Team code in **Access & settings → Team MCP invitation** or through `task_agent_create_mcp_join_code`. Agents sign in through OAuth, use `task_agent_projects` and `task_agent_select_project`, and confirm the selected project and role with `task_agent_identity`. Existing project-scoped invitations can use `/mcp/task-agents`.
+
+Team executors can maintain project Docs and task briefs, link dependencies, save progress, submit candidates and run exact CI. An administrator appoints a project Reviewer in **Agents → Agent roles** or with `task_agent_assign_role`. The reviewer keeps the same OAuth connection. Use `task_review_queue` and `task_review_approve_and_merge` for independent review and protected merge after CI.
 
 - [Agent team](https://github.com/ciaicd/workspace#start-working): Open **Agents** for Cards, Compact, mobile agent details, elapsed work, and ratings.
 - [Claude chat and Claude Code](https://github.com/ciaicd/workspace/blob/main/MCP.md#connect-claude-in-your-working-chat): Connect the Team endpoint to register as an agent.

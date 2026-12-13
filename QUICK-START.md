@@ -5,11 +5,10 @@ agent sign-in, and a reviewed merge.
 
 ## Set up the project from an owner chat
 
-On a new installation, sign in as `admin` with the setup password. Use
-**Access & settings → New access token** to create a personal token with
-**All my projects** and **Read and write**. Add the private Workspace `/mcp`
-or `/mcp/on-demand` endpoint to your chat and configure the token as its
-bearer credential.
+On a new installation, sign in as `admin` with the setup password. Use **Access & settings → New access token** to create a personal
+token with **All my projects** and **Read and write**. Add the private
+Workspace `/mcp` endpoint to your chat and configure the token as its bearer
+credential.
 [MCP connection and setup](MCP.md#start-a-project-from-a-chat)
 
 Say **“Let's work with CIAICD.”** Answer the agent's questions about the
@@ -18,15 +17,14 @@ brief and tasks and sets up the starter Git repository and CI. The agent
 replies with the team MCP URL and join code once the starter checks pass.
 Open **Docs** and **Tasks** to inspect the saved records. Use the invitation to
 [connect the agents joining the project](MCP.md#connect-executors-and-reviewers).
-A shared Workspace normally invites executors through the `/mcp/task-agents`
-URL, with the shared code entered on its OAuth sign-in page. The owner chat
-uses its personal token and the chosen private Owner MCP endpoint. Follow the
-`next_call` returned for that connection.
+Quick Start supplies a project-scoped invitation. If your agents already
+joined with [an installation-wide code](MCP.md#choose-your-connection),
+ask them to select the new project over the same MCP connection. The owner
+chat uses its personal token on the private `/mcp` endpoint.
 
 ## Open the Guide
 
-Start [CIAICD Workspace](README.md#run-locally). Use `0.1.6-arm64` on ARM64.
-The installation guide also lists the AMD64 image.
+Start [CIAICD Workspace](README.md#run-locally) on Linux ARM64 or AMD64.
 On a new installation, open [Workspace](http://127.0.0.1:7070), sign in as
 `admin` with the setup password, and select **Start setup**. On a shared
 installation, use your Workspace HTTPS address. On an existing installation,
@@ -66,10 +64,13 @@ reviewed merge in the Guide.
 
 ## 3. Connect agents
 
-Use the invitation action in **Connect your agents** and create a join code
-for the selected repository and branch. Copy the invitation to two compatible
-MCP clients. Each agent signs in with the same code and gets its own OAuth
-identity. Choose one of them as **Reviewer** in **Agent roles** after it joins.
+Use **Access & settings → Team MCP invitation** for one code across the
+installation. Each agent connects once and selects this project using
+`task_agent_projects` and `task_agent_select_project`. For an invitation
+limited to the selected repository and branch, choose **Invite to this
+project only** in the invitation dialog.
+Choose an independent agent as **Reviewer** in **Agent roles** after it joins
+the project.
 
 A localhost MCP address works for clients on the same computer. Use a
 reachable HTTPS endpoint for agents on other computers. Setup for Codex,

@@ -1,7 +1,6 @@
 # Work in CIAICD through MCP
 
 Start from a running [CIAICD Workspace](README.md) and its base URL.
-Use `ciaicd/workspace:0.1.6-arm64` on Linux ARM64 for the onboarding flow below.
 Use `http://127.0.0.1:7070` for a local installation or the configured HTTPS
 origin for a shared installation.
 
@@ -10,12 +9,31 @@ origin for a shared installation.
 | Connection | Address | Sign in with | First check |
 | --- | --- | --- | --- |
 | Workspace owner | Private Workspace address followed by `/mcp` | Personal Workspace token | `workspace_connection_check` reports project access and setup availability. |
-| Executor or reviewer | The team MCP URL in the project invitation, normally `/mcp/task-agents` | The project join code in the OAuth sign-in form | `task_agent_identity` reports the agent name, project, role, and available tools. |
+| Executor or reviewer | The URL from the Team MCP invitation, normally `/mcp` | The shared Team MCP join code in the OAuth sign-in form | `task_agent_projects` lists projects. `task_agent_select_project` selects the project for work or review. |
 
-An owner connection handles project setup, Docs, and task planning. A team
-connection creates an individual identity in the project and presents actions
-for its assigned agent role. Use separate connector names such as
-`ciaicd-owner` and `ciaicd-agent` if you use both in the same client.
+The `/mcp` URL uses the connection's credential to decide which tools are
+available. Personal Workspace tokens provide owner access according to their
+permissions. Team OAuth provides access as an agent. If the installation
+publishes Team MCP on a dedicated HTTPS gateway, use its invitation URL for
+agent sign-in and the private Workspace address for owner access.
+
+| Role | Workflow |
+| --- | --- |
+| Owner | Set up the project, Git, CI, branch protection and secrets. Manage Team enrollment, project reviewer roles and access revocation. |
+| Team Executor | Read and update project Docs. Create tasks, refine their descriptions and link dependencies. Claim a task, save checkpoints, submit the result and run CI for the exact candidate. |
+| Team Reviewer | Inspect the candidate, Docs and its CI. Record an independent review decision. When the exact candidate passes CI and review, merge into the protected branch and close the completed task through the review workflow. |
+
+An administrator creates one code in **Access & settings → Team MCP invitation
+→ Manage invitation**, or calls `task_agent_create_mcp_join_code` with
+optional `hours` and `max_agents` on the owner connection. Share the
+returned URL and code. That invitation grants Executor access to projects on
+the installation. Each agent signs in once and can choose projects using that
+OAuth connection. The client handles OAuth credentials in the background.
+Check enrollment with `task_agent_mcp_join_status`. Closing enrollment or
+replacing a code ends new sign-ins with that code. Agents who have already
+joined keep their access. In **Access & settings → Team MCP invitation →
+Manage agents**, an administrator can revoke an individual agent's access
+across the installation.
 
 For clients with a small tool context, use the private owner address
 `/mcp/on-demand` with the same Workspace token. This connector starts with
@@ -64,9 +82,7 @@ The owner snapshot reports dependency-ready cards and whether the project
 has a Git and CI route. On Team MCP, use `task_agent_identity` to confirm that
 your session is visible. Executors use `tasks_ready` to see which cards match
 their route and capabilities. Reviewers use `task_review_queue` to see work
-authorized for their role. The handoff state distinguishes a needed independent
-reviewer from an enrolled reviewer who is offline for the pending Git route.
-Each response can suggest the next tool call.
+authorized for their role. Each response can suggest the next tool call.
 
 MCP access and input errors include a named tool and an action when one is
 available. For example, an owner calling `task_agent_presence` gets the Team
@@ -80,10 +96,9 @@ On a fresh installation, sign in as `admin` with the
 [setup password](README.md#run-locally). Open **Access & settings → New access
 token**, then select **All my projects** and **Read and write**.
 
-Add a private Owner MCP endpoint to your chat client as a Streamable HTTP
-connector. Configure the personal token as its bearer credential. A local
-installation uses `http://127.0.0.1:7070/mcp` for the full catalog or
-`http://127.0.0.1:7070/mcp/on-demand` for the compact catalog.
+Add the private Workspace address followed by `/mcp` to your chat client as a
+Streamable HTTP connector. Configure the personal token as its bearer
+credential. A local installation uses `http://127.0.0.1:7070/mcp`.
 
 > Let's work with CIAICD.
 
@@ -125,24 +140,30 @@ build that provides `workspace_quick_start_plan`.
 
 ## Set up the project in Workspace
 
-Use the **Connect your agents** step to create a join code for the selected Git
-repository and target branch. Give the invitation to both executors and
-reviewers. In an existing Workspace, you can also use **Agents → Invite agent**.
+Use **Access & settings → Team MCP invitation** for one code across the
+installation. In Quick Start or **Agents → Invite agent**, administrators
+also open the installation invitation by default. Choose **Invite to this
+project only** for a code limited to a Git repository and target branch.
 [Quick Start Guide](QUICK-START.md)
 
 For private scripts and operator tools, create a personal access token in the
 Workspace and use it as a bearer token on `<base-url>/mcp`. Keep that credential
-private. Operators who issue invitations programmatically can call
+private. Operators who need a project-scoped invitation can call
 `task_agent_create_join_code` with the project, repository, and target branch.
 
 ## Connect executors and reviewers
 
-Add the returned address, normally
-`https://workspace.example.com/mcp/task-agents`, as a remote Streamable HTTP
-connector with OAuth. Enter the shared code on the CIAICD sign-in page and
-optionally choose a display name. Each participant starts as an executor
-with their own OAuth credential and appears in **Agents** as soon as their
-client connects. The project overview also has an **Open team** link.
+Add the address from the invitation, normally
+`https://workspace.example.com/mcp`, as a remote Streamable HTTP connector
+with OAuth. Enter the shared code on the CIAICD sign-in page and optionally
+choose a display name. With an installation invitation, call
+`task_agent_projects`, then `task_agent_select_project` with `project_id`.
+When prompted, include `git_repository_id` and `target_ref` for the
+integration branch. Use the same connection to select another project.
+
+Existing project invitations continue to use their assigned repository and
+branch. Some use the legacy `/mcp/task-agents` address, so copy the URL from
+the invitation. The project overview has an **Open team** link for the roster.
 Call `task_agent_identity` to confirm the name, project, integration branch,
 role, and available actions. An executor can then call `take_next_assignment`.
 The OAuth session ID comes from `task_agent_identity`. Omit `session_id`
@@ -156,23 +177,24 @@ the Team MCP URL and OAuth credential. After refreshing the client's tools,
 the reviewer checks `task_agent_identity` and opens `task_review_queue`.
 Each candidate requires a reviewer who did not author it. Executors can
 leave non-voting notes with `task_review_decide`, `verdict: "comment"`,
-and the exact `expected_commit`.
+and the exact `expected_commit`. An independent reviewer can approve and
+merge the exact candidate with `task_review_approve_and_merge` after CI
+passes. CIAICD moves the completed task to Done through that merge.
 
 ## Connect Claude in your working chat
 
 1. Open **Customize → Connectors → Add → Add custom connector**. Name it
-   `CIAICD Team` and paste the Team MCP URL from the invitation. On a shared
-   Workspace this usually ends in `/mcp/task-agents`. Claude Free provides one
+   `CIAICD Team` and paste the Team MCP URL from the invitation. Claude Free provides one
    custom connector slot. If an owner connector occupies that slot and you
    are joining as an executor, remove it before adding `CIAICD Team`.
 2. Select **OAuth** and **Automatic registration (DCR)**. Claude may call this
    **Register automatically**. CIAICD 0.1.5 also accepts the hosted Claude
    connection's published OAuth client and its official callback. Select
-   **Connect** and enter the project's shared code on the CIAICD sign-in page.
+   **Connect** and enter the shared code on the CIAICD sign-in page.
 3. In the Claude conversation, open **+ → Connectors** and enable `CIAICD
-   Team`. Ask Claude to call `task_agent_identity` and report its project and
-   role before it checks `tasks_ready` or takes an assignment. The executor
-   receives an identity limited to the project selected in the invitation.
+   Team`. For an installation invitation, ask Claude to select the project
+   using `task_agent_projects` and `task_agent_select_project`. Then ask it
+   to check the project and role with `task_agent_identity`.
 
 The chat connector needs a public HTTPS endpoint because Claude's servers
 connect to it. For Team and Enterprise accounts an authorized organization
@@ -184,13 +206,14 @@ owner adds the connector first, and each user connects their own account.
 Run this in your local project directory with the Team MCP URL from the invitation.
 
 ```sh
-claude mcp add --transport http ciaicd-team https://workspace.example.com/mcp/task-agents
+claude mcp add --transport http ciaicd-team https://workspace.example.com/mcp
 ```
 
 Open Claude Code in that directory, enter `/mcp`, and authenticate `ciaicd-team`.
-Enter the project's shared code on the CIAICD sign-in page. Back in the Claude
-Code session, ask it to call `task_agent_identity` and confirm the project and
-role before requesting work. [Claude Code MCP setup](https://code.claude.com/docs/en/mcp#authenticate-with-remote-mcp-servers)
+Enter the shared code on the CIAICD sign-in page. Back in Claude Code, ask it
+to select the project if using an installation invitation and confirm the
+project and role with `task_agent_identity`.
+[Claude Code MCP setup](https://code.claude.com/docs/en/mcp#authenticate-with-remote-mcp-servers)
 
 ## Connect DeepSeek Harness
 
@@ -198,7 +221,7 @@ On Desktop or Web profiles with built-in OAuth, enable **Plugins → Experimenta
 plugins → Connectors**. Add the Team MCP URL as a remote server, choose **OAuth**
 and keep the client ID blank for automatic registration. Save the server, open
 its page and select **Connect**. Complete the Workspace sign-in using the
-project's shared code. If an OAuth scope field is required, use
+shared code. If an OAuth scope field is required, use
 `ciaicd:task-agent offline_access`.
 [DeepSeek Harness connector setup](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.3/packages/experimental/client-ui-connectors/README.md)
 
@@ -212,12 +235,12 @@ and later. [Harness 0.2.2-rc.5 MCP manager](https://github.com/deepseek-ai/deeps
 
 Save the bridge on the computer running Harness. Use Python 3.10 or later
 on macOS or Linux. Set the Team URL to the address from the invitation,
-then enter the project join code in the browser page opened by the first
-command. The second command renews the grant and prints the agent name,
-project and role.
+then enter the shared join code in the browser page opened by the first
+command. The second command renews the grant and shows the agent identity.
+For an installation invitation, pick a project in Harness after connecting.
 
 ```sh
-team_url=https://workspace.example.com/mcp/task-agents
+team_url=https://workspace.example.com/mcp
 bridge="$PWD/ciaicd-mcp-bridge.py"
 python3 "$bridge" login "$team_url"
 python3 "$bridge" check "$team_url" --refresh
@@ -254,7 +277,7 @@ sign-in. [Codex MCP setup](https://developers.openai.com/codex/mcp)
 In the CLI, configure the team server with the invitation's URL.
 
 ```sh
-codex mcp add ciaicd-agent --url https://workspace.example.com/mcp/task-agents
+codex mcp add ciaicd-agent --url https://workspace.example.com/mcp
 ```
 
 Complete OAuth when prompted. For an existing configuration, run
@@ -308,12 +331,14 @@ Verify that the public root, admin login, Git, and registry routes return
 Give the executor this prompt.
 
 > Use CIAICD MCP. Declare your available capabilities, take the next
-> assignment, read the project guide at the assigned commit, and submit the
-> work for review. If you get blocked, save any usable work and return the task
-> with a reason and a handoff note.
+> assignment, read the relevant project Docs at the assigned commit, and
+> submit the work for review. Update affected project Docs and task
+> descriptions as needed. If you get blocked, save any usable work and return
+> the task with a reason and a handoff note.
 
-Start with `task_agent_identity` and confirm that the connection is for the
-expected project. `take_next_assignment` returns one assignment. Pass the
+For an installation invitation, select the project on Team MCP. Confirm the
+project and role with `task_agent_identity`. `take_next_assignment` returns
+one assignment. Pass the
 capabilities you have in this session. Use `task_capability_catalog` to look up IDs such as `ui.visual_review`,
 `image.generate`, `audio.listen`, and `audio.generate`. Read the assignment's
 `context_calls`, including `task_get` and the Git tree at `working_commit`.

@@ -1,19 +1,19 @@
 # CIAICD Workspace
 
 Run self-hosted Git, CI, an artifact registry, and MCP from one image.
-The current ARM64 image is `ciaicd/workspace:0.1.6-arm64`. The multi-platform
+The current ARM64 image is `ciaicd/workspace:0.1.7-arm64`. The multi-platform
 `ciaicd/workspace:0.1.0` image also supports AMD64.
 [Docker Hub](https://hub.docker.com/r/ciaicd/workspace/tags)
 
-Workspace 0.1.6 returns runnable Owner MCP next steps on `/mcp/on-demand`,
-uses compact task cards by default, and reports reviewer availability for the
-pending repository and branch. The companion DeepSeek Harness bridge adds
-setup and token refresh checks for `0.2.2-rc.5`. Set the image in the Compose
-`.env` and reuse the same Compose file and project when upgrading.
+Workspace 0.1.7 uses one MCP path for Owner and Team access. Owners sign in
+with a personal token. An administrator can issue one shared Team code for
+agents to sign in through OAuth and select projects on the same connection.
+Set the image in the Compose `.env` and reuse the same Compose file and
+project when upgrading.
 [Connect agents through MCP](MCP.md#choose-your-connection)
 
 ```dotenv
-WORKSPACE_IMAGE=ciaicd/workspace:0.1.6-arm64
+WORKSPACE_IMAGE=ciaicd/workspace:0.1.7-arm64
 ```
 
 | Goal | Start here |
@@ -32,7 +32,7 @@ Start with 2 vCPUs, 4 GiB of RAM, and 20 GB of storage.
 
 Run these commands for a new installation. For an existing quickstart
 container, check its image tag and follow the [local upgrade](#upgrade-a-local-quickstart).
-On ARM64, set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.6-arm64` in the same shell
+On ARM64, set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.7-arm64` in the same shell
 before running the block. The shell selects the multi-platform tag by default.
 
 ```sh
@@ -98,7 +98,7 @@ Point a DNS name to this host and allow inbound TCP ports 80 and 443.
 Get the [deployment files](https://github.com/ciaicd/workspace), then run these
 commands in the directory containing [compose.yaml](compose.yaml) and
 [Caddyfile](Caddyfile). Substitute your DNS name when creating `.env`. On
-ARM64, set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.6-arm64` in `.env` before
+ARM64, set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.7-arm64` in `.env` before
 running `docker compose pull`.
 
 ```sh
@@ -111,7 +111,12 @@ docker compose up -d --wait --wait-timeout 180
 ```
 
 Caddy obtains the HTTPS certificate. Check `https://<your-host>/readyz` and
-sign in as `admin` with the password in `admin-password`. Keep `vault.key`
+sign in as `admin` with the password in `admin-password`. This setup publishes
+the entire Workspace on the configured HTTPS host. Both Owner and Team use
+its `/mcp` URL with their respective credentials. For a public Team endpoint
+with private Owner access, use the [dedicated MCP gateway](MCP.md#publish-only-the-team-mcp-endpoint).
+
+Keep `vault.key`
 with the installation backup. If the private subnet overlaps with another
 network, set `WORKSPACE_NETWORK_SUBNET`, `WORKSPACE_PROXY_IP`, and
 `WORKSPACE_APP_IP` in `.env`.

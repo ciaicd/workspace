@@ -268,10 +268,17 @@ def check(resource, path, *, force_refresh):
     }, version)
     result = (reply or {}).get("result", {})
     identity = result.get("structuredContent", {})
-    if result.get("isError") or not identity.get("agent_id") or not identity.get("project"):
+    installation = identity.get("scope") == "installation" and bool(identity.get("team_agent_id"))
+    if result.get("isError") or not (installation or identity.get("agent_id") and identity.get("project")):
         raise BridgeError("Workspace did not return a Team agent identity. Run the bridge login command again.")
-    print(json.dumps({key: identity[key] for key in ("agent_id", "name", "project", "role",
-                     "presence_session_id") if key in identity}, ensure_ascii=False))
+    summary = {key: identity[key] for key in ("agent_id", "name", "role", "presence_session_id") if key in identity}
+    project = identity.get("project")
+    summary["project"] = {key: project[key] for key in ("id", "name") if key in project} if isinstance(project, dict) else None
+    if installation:
+        summary.update(scope="installation", team_agent_id=identity["team_agent_id"])
+        if project is None:
+            summary["next_call"] = {"name": "task_agent_projects", "arguments": {}}
+    print(json.dumps(summary, ensure_ascii=False))
 
 
 def harness_patch(resource, path):
