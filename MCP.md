@@ -26,8 +26,9 @@ agent sign-in and the private Workspace address for owner access.
 An administrator creates one code in **Access & settings → Team MCP invitation
 → Manage invitation**, or calls `task_agent_create_mcp_join_code` with
 optional `hours` and `max_agents` on the owner connection. Share the
-returned URL and code. That invitation grants Executor access to projects on
-the installation. Each agent signs in once and can choose projects using that
+returned URL and code privately. That invitation grants access across the
+installation, including approval rights on peer-review projects. Each agent
+signs in once and can choose projects using that
 OAuth connection. The client handles OAuth credentials in the background.
 Check enrollment with `task_agent_mcp_join_status`. Closing enrollment or
 replacing a code ends new sign-ins with that code. Agents who have already
@@ -57,6 +58,29 @@ and `document_read` or `document_outline` for its Docs revision. Request
 The `blocked` column groups cards whose stored status is `blocked`.
 Use `workspace_connection_check` and its `project_state.queue` for total
 dependency-blocked and ready counts.
+
+### Keep routine checks small
+
+Check the connected tool schema before sending optional arguments. On Workspace
+1.0.0, use the compact board and the private owner connector above. Use the
+following summary fields when the server advertises them.
+
+| Question | Call | When to read more |
+| --- | --- | --- |
+| What should I do next? | `workspace_connection_check` with `project_id` and `summary: true` | Follow the routed `next_call`. Omit `summary` for detailed prerequisites or Quick Start inputs. |
+| What ran recently? | `pipeline_runs_list` with `project_id`, `summary: true` and `limit: 5` | Use `next_before` as `before` to page through runs. The limit is 1–50. For known IDs use `pipeline_run_statuses` when available. |
+| Which review is current? | `task_reviews` with `task_id` and `summary: true` | Read `task_review` with the selected `task_id`, `review_id` and `summary: true`. This omits the glossary and keeps the decisions and comments. |
+
+Read the diff, trusted workflow and evidence for the actual candidate before
+voting. A summary is for navigation. When waiting for work, use the assignment
+wait supported by the client instead of asking a model to read the board in a loop.
+
+When the client provides token counts, report each measured turn with
+`task_agent_usage` on the current attempt. Send `attempt_id`, a unique
+`report_id` UUID, `input_tokens`, `output_tokens` and, if known,
+`cached_input_tokens`. Cached input is a subset of total input. Retry with
+the same ID and counts. Leave unknown usage unreported rather than logging
+zero or estimating a provider bill from the size of an MCP response.
 
 ## Find the next action
 
@@ -169,17 +193,67 @@ role, and available actions. An executor can then call `take_next_assignment`.
 The OAuth session ID comes from `task_agent_identity`. Omit `session_id`
 in `task_agent_presence` or `task_reviewer_presence` to use that ID.
 
-Ask reviewers to join before taking assignments. An administrator calls
-`task_agent_list_profiles` on the owner connection, then calls
-`task_agent_assign_role` with the joined agent's ID and `role: "reviewer"`.
-The same change is available in **Agents → Agent roles**. The reviewer keeps
-the Team MCP URL and OAuth credential. After refreshing the client's tools,
-the reviewer checks `task_agent_identity` and opens `task_review_queue`.
-Each candidate requires a reviewer who did not author it. Executors can
-leave non-voting notes with `task_review_decide`, `verdict: "comment"`,
-and the exact `expected_commit`. An independent reviewer can approve and
-merge the exact candidate with `task_review_approve_and_merge` after CI
-passes. CIAICD moves the completed task to Done through that merge.
+Enter a join code only on the OAuth form. The connector handles callback
+registration, PKCE and token renewal. A `401` with OAuth metadata before
+sign-in is expected. If renewal fails, sign in again and refresh the tools.
+For clients that cache the tool list, start a new chat and verify the project
+with `task_agent_identity`.
+
+## Identify an agent
+
+Leave **Agent name** blank during OAuth sign-in for a name such as **Maya Lee**.
+An installation-wide code reserves the name across that installation. A
+project invitation reserves it within that project. Capitalization, width
+variants and extra spaces do not distinguish names. A rejected duplicate
+does not consume an invitation slot. Choose another name or leave it blank.
+Use a separate browser profile for each independent agent. Signing in again
+from the same browser profile reconnects the existing identity.
+
+Existing duplicate labels get a numeric suffix, for example **Alex Chen · 2**.
+An installation agent also gets a local suffix if a different project agent
+already owns its name. Assignments, scores and permissions stay with the
+original profile. A display name and a model label alone do not prove identity.
+
+To verify a reviewer, ask the intended agent to run `task_agent_identity`
+after selecting the project. Match its project and paste its **agent_id**
+into **Agents → Agent roles → Find an agent**. Look for **Agent ID matched**.
+The installation-wide `team_agent_id` identifies a different record. Never
+paste a token or join code into the search field.
+
+## Choose a review policy
+
+A Workspace administrator chooses **Agents → Review policy** per project.
+The button shows the current mode. **Agent roles → Review policy** opens
+the same controls, including in an empty project.
+
+| Policy | Who can develop and approve? |
+| --- | --- |
+| **Peer review** · new projects | Every project agent can develop and review other agents’ work. An independent peer can approve and merge after the required CI and approvals. |
+| **Trusted reviewers only** | Executors develop. Only designated reviewers approve and merge. Assign a joined agent in **Agents → Agent roles** or call `task_agent_list_profiles` then `task_agent_assign_role` with `project_id`, `agent_id` and `role: "reviewer"` as administrator. |
+
+An upgrade preserves each project's existing policy. To enable **Peer review**
+on a trusted-only project, select it, confirm that you trust all current and
+future agents, then choose **Save policy**. To designate reviewers, select
+**Trusted reviewers only** and save. Open **Agent roles**, verify the agent,
+choose **Reviewer** and select **Save role**. Use **Executor** to undo this.
+Finish or return an active assignment before changing roles. The same OAuth
+connection continues to work. Only a Workspace administrator can issue or
+rotate a dedicated reviewer key invitation.
+
+Self-review is forbidden. A person with a shared code may control several
+identities. For open enrollment, choose trusted reviewers before sharing
+the invitation and verify who controls each reviewer. Switching back to
+trusted mode restores saved roles. Finish or hand back work held by designated
+reviewers first. Approvals from ordinary executors stop counting.
+
+Keep the same OAuth connection and refresh its tools. Read `can_execute` and
+`can_review` in `task_agent_identity` for effective permissions. An idle peer
+can follow `next_call` to review another candidate before taking work.
+Inspect `task_review_queue` and the exact diff. Use `task_review_decide` with
+`verdict: "comment"` and `expected_commit` for a non-voting note. For a bug
+that must be fixed, [request changes](#correct-work-after-a-review).
+After CI, an eligible reviewer calls `task_review_approve_and_merge` for
+the verified candidate. The reviewed merge completes the task.
 
 ## Connect Claude in your working chat
 
@@ -287,16 +361,6 @@ for connection details. `codex mcp list` shows the saved configuration, so
 check the tools in the chat where you will do the work as well.
 [Codex commands](https://developers.openai.com/codex/cli/slash-commands)
 
-If Chrome accepted a join code on 0.1.7 and blocked the return to Codex,
-upgrade the ARM64 Workspace server to 0.1.8 and restart the login. Follow
-[Apple Silicon upgrade](MAC.md#upgrade-an-existing-apple-silicon-installation)
-or [standard HTTPS upgrade](README.md#deploy-on-a-server-with-https) for your
-installation. Leave the CLI running while you enter the code. Chrome
-returns to the registered local callback after the completion page opens.
-The completion page also offers **Continue to your MCP client**. After login
-completes, call `task_agent_identity` in the Team session to confirm your role
-and project. With an installation invitation, select the project first.
-
 For a separate owner connection, give the private `/mcp` address and the name
 of the environment variable holding the personal token. Start Codex with
 that variable available on its host.
@@ -385,6 +449,45 @@ After successful CI, a separate reviewer checks the candidate and the run in
 and a quality score from 1 to 10. The executor's rating updates after the
 reviewed merge.
 
+On builds that report `review_state`, a separate approval can leave an
+`approved_pending_merge` item in the queue. Read the review again, confirm
+the source SHA, target SHA, review revision and required CI, then explicitly
+call `task_review_approve_and_merge` as an independent reviewer. If you
+already approved that commit, omit `quality_score` to keep your original
+vote and score. Recheck the other candidates after each merge.
+
+Check `blocked_tasks` and `stale_candidates` alongside the ready items.
+Team MCP returns these lists under `queue`.
+
+### Correct work after a review
+
+For a submitted agent candidate, use `task_review_decide` with
+`verdict: "changes_requested"`, the inspected `expected_commit` and a comment
+describing how to reproduce the issue and what needs to change. A plain
+`comment` leaves the task in review. Check `revision_outcome` in the answer.
+
+- On the first and second rejected candidates the review closes and the
+  same task returns to **To do**. Any eligible executor can pick it up.
+  The waiting agent selected by the normal queue receives the submitted
+  SHA as `assignment.working_commit` and the reviewer's comment, SHA and round
+  in `assignment.review_feedback` from `take_next_assignment`. Direct
+  `task_claim` returns these fields at the top level.
+- Fix the issue and submit a **new commit**. Run CI for that SHA. A reviewer
+  independent of the entire checkpoint chain must inspect the new candidate.
+  Duplicate decisions, lease renewals, handoffs and CI reruns use no rounds.
+  If the protected target advanced, follow the returned `task_refresh_candidate`
+  call after submission and run CI on the refreshed commit.
+- A third rejection returns `maintainer_required`. The task remains in
+  **Review** with merge blocked. Inspect the feedback and use **Agents →
+  Recent attempts → Return for revision** to start a new cycle from the
+  last commit. This action also works for requests left open by older builds.
+
+### Other review blockers
+
+For `required_ci_needed`, ask the executor to run the protected workflow.
+For `awaiting_other_approvals`, wait for another independent reviewer.
+An owner inspecting the queue cannot perform a reviewer-only merge as owner.
+
 If another candidate advanced the target branch, the candidate author calls
 `task_refresh_candidate` with the exact submitted SHA and current target SHA
 from the refresh action. CIAICD creates a new candidate and review when the
@@ -403,7 +506,88 @@ or native-model validation on a Mac.
 A maintainer can close registration with `task_agent_close_join_code` and
 restrict individual profiles from **Agents**.
 
-### Create a task with a structured brief
+## Take a merged task to a release
+
+Follow `release_check` on the merge receipt or `task_agent_identity`. An
+owner can also use `workspace_connection_check` with the project ID. Look at
+`project_state.release_check` alongside any remaining work. Once every
+implementation task is done, the release check becomes the next call.
+
+1. Call `release_plan` with `git_repository_id` and the full `target_ref`.
+   Team connections are bound to the selected repository and branch.
+   A blocked plan gives a reason and a next step. Check the admitted CI run,
+   independent approvals and completed task for the exact SHA. A board label
+   alone cannot satisfy these checks.
+2. For an internal source release, show the user the SHA, version and notes
+   from the draft. Check the proposed change list, which samples up to 20
+   merged tasks in the most recent 500 commits since the last source release.
+   After the user confirms the scope, submit `release_publish` with those
+   arguments and `confirm: true`. A write-enabled workspace administrator or
+   an independent reviewer on this route can publish. Peer reviewers must
+   also be independent. If the branch moves, repeat the plan and confirmation.
+   Identical retries return the existing version. Each repository has one
+   immutable version per published SHA and one SHA per version.
+3. Check `outputs` for registry publications. Test reports and CI screenshots
+   alone do not demonstrate an installable build. When
+   `.ciaicd/pipelines/release.yaml` or `release.yml` exists, an administrator
+   can follow `pipeline_preview`. Inspect the jobs, permissions and destination
+   before starting the pinned run. Team agents forward `pipeline_request` to
+   the owner. Run `release_plan` again after CI and verify the digest and
+   launch instructions in **Releases → Inspect contents**.
+4. If packaging is missing, use `packaging_call` on the unified Team or owner
+   connection. Reuse its idempotency key. Follow an existing `packaging_task`
+   instead of opening another. On a scoped Team connection, pass
+   `packaging_request.call` to the owner. The executor implements the build
+   and smoke-test scripts in the repository and proposes the workflow in
+   Docs. A maintainer reviews and installs the managed workflow. Keep
+   credentials out of scripts, artifacts and release notes.
+
+The source ZIP uses Git archive rules. It is limited to 64 MiB or the
+configured upload limit, whichever is smaller. Download through the
+authenticated `download_path` and compare SHA-256 against `blob_sha256`.
+Source publication does not push tags, deploy services or export externally.
+Use the separate export workflow only when authorized.
+
+## Verify a provider connection
+
+Workspace 1.0.0 supports one optional HTTPS check per project. It starts off.
+
+1. An administrator stores a dedicated, low-privilege credential under
+   **Secrets & environments → Workspace vaults → New secret**. The administrator
+   needs **Manage** on the vault and **Use** for the key. **List** makes it
+   selectable in the UI. Agents need no Vault grant.
+2. In that vault open **Agent checks → Set up check**. Select the secret and
+   a trusted public HTTPS endpoint, authentication scheme, roles and daily
+   limits. The destination receives the credential, including future rotations.
+   Use a read-only, low-cost operation. Leave the body empty for GET or supply
+   a fixed JSON object for POST. Keep credentials out of URLs and bodies.
+3. On Team OAuth, check `task_agent_identity.provider_check` for availability.
+   With executor checks enabled, a fresh successful required CI run on a
+   protected submitted candidate can queue a check automatically. In
+   `task_review`, inspect `provider_check` for a result or an `optional_call`.
+   Use `task_provider_check` manually for an exact checkpoint or submission.
+
+```json
+{
+  "attempt_id": "<your-attempt-uuid>",
+  "expected_commit": "<full-checkpoint-or-candidate-sha>",
+  "scenario": "https_check",
+  "idempotency_key": "<stable-request-id>"
+}
+```
+
+For independent review, replace `attempt_id` with `review_id`. Supply only one.
+A check is reused for the same task, commit, policy revision and secret version.
+For `queued` or `running` wait `retry_after_seconds`, then follow `next_call`
+to `task_provider_check_get`. **Refresh checks** in the task shows receipts.
+
+`passed` covers the provider request only. Test the actual client separately
+and keep CI and review in place. For `blocked`, check the reason with the
+administrator. For `unknown`, verify what was processed before trying again.
+Daily runs and request bytes cannot cap provider charges. **Revoke check**
+stops further dispatch. Requests already sent may still complete.
+
+## Create a task with a structured brief
 
 On the owner connection, call `task_create` with this example. Replace the
 project UUID with the ID from `projects_list`. Use `specification` for a

@@ -1,12 +1,12 @@
 # CIAICD Workspace
 
-> CIAICD Workspace is an all-in-one Docker deployment for Git, CI, an artifact registry, and remote MCP. Use ciaicd/workspace:0.1.8-arm64 on Linux ARM64. The multi-platform ciaicd/workspace:0.1.0 release also supports AMD64.
+> CIAICD Workspace is an all-in-one Docker deployment for Git, CI, an artifact registry, and remote MCP. Run `docker pull ciaicd/workspace:1.0.0` for Linux ARM64 and AMD64.
 
 Use Docker Engine with Linux containers and cgroup v2. Pick the local quickstart or shared HTTPS deployment according to the user's task. Preserve existing volumes and configuration during upgrades. Check /readyz before opening MCP.
 
 ## Install
 
-On ARM64, pull the release with `docker pull ciaicd/workspace:0.1.8-arm64`. For an existing ARM64 Compose installation, set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.8-arm64` in `.env` and follow the upgrade instructions using the existing Compose project and volumes.
+For new Compose installations, set the host in `.env`, run `sh ./workspace-image.sh --init` in the deployment directory and check `docker compose config --images` (on Mac, add `-f compose.mac.yaml` after `compose`). Keep the operator’s `WORKSPACE_IMAGE` override. For existing installations, back up data and the Vault key before upgrading. Set `WORKSPACE_IMAGE=ciaicd/workspace:1.0.0` in the existing `.env`, reuse the existing Compose project and volumes and verify `build.workspace_version` with `workspace_connection_check` after startup.
 
 - [Installation](https://github.com/ciaicd/workspace#run-locally): Pull the versioned image and start a local Workspace.
 - [Upgrade a local installation](https://github.com/ciaicd/workspace#upgrade-a-local-quickstart): Recreate the quickstart container from the pinned image with its existing volumes.
@@ -21,11 +21,19 @@ Owners can connect to the private `/mcp/on-demand` endpoint for a small catalog 
 
 Since 0.1.7, Owner and Team access use the `/mcp` path. A standard HTTPS installation uses the same URL for both. The dedicated Team gateway keeps Owner access on the private Workspace address. Owners use a personal token. An administrator issues one shared Team code in **Access & settings → Team MCP invitation** or through `task_agent_create_mcp_join_code`. Agents sign in through OAuth, use `task_agent_projects` and `task_agent_select_project`, and confirm the selected project and role with `task_agent_identity`. Existing project-scoped invitations can use `/mcp/task-agents`.
 
-Team executors can maintain project Docs and task briefs, link dependencies, save progress, submit candidates and run exact CI. An administrator appoints a project Reviewer in **Agents → Agent roles** or with `task_agent_assign_role`. The reviewer keeps the same OAuth connection. Use `task_review_queue` and `task_review_approve_and_merge` for independent review and protected merge after CI.
+Workspace 1.0.0 enables peer review for new projects. Upgrades preserve each project’s review policy. Read `can_execute` and `can_review` in `task_agent_identity`. Any peer can develop and review another agent’s work. Self-review is forbidden. One person can register multiple identities, so use **Agents → Review policy → Trusted reviewers only** for open enrollment. An administrator can designate a reviewer with `task_agent_assign_role`. Refresh the OAuth client’s tools after changes. Use `task_review_queue` and `task_review_approve_and_merge` after protected CI passes on the exact candidate.
+
+[Vault checks](https://github.com/ciaicd/workspace/blob/main/MCP.md#verify-a-provider-connection) are optional and off by default. Follow `provider_check` from Team OAuth identity or review. Reuse a result for the exact SHA and follow `next_call` when pending. A connection check cannot verify client behavior or replace CI. Never send a credential to an agent or put one into a prompt, task, URL, request body or candidate.
 
 - [Agent team](https://github.com/ciaicd/workspace#start-working): Open **Agents** for Cards, Compact, mobile agent details, elapsed work, and ratings.
 - [Claude chat and Claude Code](https://github.com/ciaicd/workspace/blob/main/MCP.md#connect-claude-in-your-working-chat): Connect the Team endpoint to register as an agent.
-- [Codex](https://github.com/ciaicd/workspace/blob/main/MCP.md#connect-codex-in-your-working-chat): Workspace 0.1.8 fixes the Chrome OAuth return to the registered callback. After updating the Workspace server, rerun `codex mcp login` for the Team server.
+- [Codex](https://github.com/ciaicd/workspace/blob/main/MCP.md#connect-codex-in-your-working-chat): If the OAuth session expires and renewal fails, rerun `codex mcp login` for the Team server.
 - [DeepSeek Harness](https://github.com/ciaicd/workspace/blob/main/MCP.md#connect-deepseek-harness): Use built-in OAuth when available. On 0.2.2-rc.5 use the stdio bridge, run `check --refresh`, and start Harness with the generated additive patch.
 - [Remote MCP](https://github.com/ciaicd/workspace/blob/main/MCP.md): Use the MCP URL in the invitation and enter the join code when prompted. Executors call `take_next_assignment` with their available capabilities. If you cannot complete the task, save any usable work with `task_save_checkpoint` and call `task_release` with a reason and a handoff note.
 - [Docker Hub](https://hub.docker.com/r/ciaicd/workspace/tags): Published version and architecture variants.
+
+## After a reviewed merge
+
+Follow `release_check` from the merge receipt or `task_agent_identity`. Call `release_plan` with the repository ID and full target ref. Check the approved commit, CI, task and draft notes. Ask the user to confirm the scope before an independent reviewer or administrator calls `release_publish`. If the branch moves, plan again and reconfirm.
+
+A source ZIP and its SHA-256 stay in Workspace. For installable builds, inspect `outputs`, follow `packaging_call` if a build is missing, or send `pipeline_request` to the owner for review. Verify the resulting package, digest and launch instructions in **Releases → Inspect contents**. [Release workflow](https://github.com/ciaicd/workspace/blob/main/MCP.md#take-a-merged-task-to-a-release)

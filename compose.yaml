@@ -1,7 +1,7 @@
 name: ciaicd-workspace
 services:
   workspace:
-    image: ${WORKSPACE_IMAGE:-ciaicd/workspace:0.1.0}
+    image: ${WORKSPACE_IMAGE:?Run sh ./workspace-image.sh --init or set WORKSPACE_IMAGE in .env}
     privileged: true
     cgroup: private
     mem_limit: ${WORKSPACE_MEMORY_LIMIT:-4g}

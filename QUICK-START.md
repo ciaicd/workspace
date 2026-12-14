@@ -1,7 +1,7 @@
 # Quick Start Guide
 
 The Guide takes a project description through a saved brief, editable tasks,
-agent sign-in, and a reviewed merge.
+agent sign-in, a reviewed merge and a first release.
 
 ## Set up the project from an owner chat
 
@@ -69,8 +69,19 @@ installation. Each agent connects once and selects this project using
 `task_agent_projects` and `task_agent_select_project`. For an invitation
 limited to the selected repository and branch, choose **Invite to this
 project only** in the invitation dialog.
-Choose an independent agent as **Reviewer** in **Agent roles** after it joins
-the project.
+
+Leave **Agent name** blank for an automatic, unique name. Use a separate
+browser profile for each agent. [Verify an agent](MCP.md#identify-an-agent)
+before giving it review access.
+
+New projects use **Peer review**. Connect two independent
+agents through OAuth and check `task_agent_identity` for `can_execute` and
+`can_review`. Either can review the other’s work. A shared code can admit
+several identities controlled by one person. For an open team, select
+**Agents → Review policy → Trusted reviewers only** before sharing the code.
+Upgrades preserve the existing policy. In trusted mode, assign a separate
+**Reviewer** in **Agents → Agent roles** after sign-in.
+[Review policy and role changes](MCP.md#choose-a-review-policy)
 
 A localhost MCP address works for clients on the same computer. Use a
 reachable HTTPS endpoint for agents on other computers. Setup for Codex,
@@ -87,8 +98,32 @@ team invitations.
 Ask the executor to take the implementation task and read the linked brief.
 After the executor submits the result, run the required CI on that commit. The
 independent reviewer checks the candidate and approves the merge once CI
-passes.
+passes. If the project needs a credentialed connectivity test, an administrator
+can enable [a fixed HTTPS check](MCP.md#verify-a-provider-connection) in Vault.
+Check the client itself separately.
 
 The Guide follows submitted work, CI, review, and merge from the workspace.
 Once the task is merged, **First merge complete** provides links to the merged
 task and verification run.
+
+## 5. Prepare the first release
+
+Select **Check release** or open **Releases** and select your repository.
+Check the branch, commit, task and CI run before you choose what to share.
+
+- **Publish source release** lets an independent reviewer or workspace
+  administrator confirm a version and edit the proposed notes. The ZIP
+  stays inside the workspace. Find its SHA-256 in **Source release history**.
+- **Create packaging task** adds a real assignment for a reproducible
+  build, a clean installation test and a launch guide. The task link stays
+  visible while the team works.
+- **Preview release pipeline** opens the project's release workflow for
+  inspection when one is available. Check the exact commit and destination
+  before starting it. Return to **Releases**, select **Refresh** and use
+  **Inspect contents** to find published packages, images and files.
+  For a standalone file, **Download file** on the candidate card downloads
+  the Registry asset for the displayed commit.
+
+A green test run can finish without publishing a build. See the
+[agent release workflow](MCP.md#take-a-merged-task-to-a-release) for the
+checks and the next MCP calls.

@@ -13,8 +13,8 @@ public TLS certificate for the DNS name you choose.
 Start [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/)
 and check that `docker compose` works in Terminal. Allow at least 4 GiB for
 Workspace plus memory for Docker Desktop and the gateway. The setup below
-selects the current ARM64 image on Apple Silicon. On Intel, Compose uses the
-AMD64 variant of `ciaicd/workspace:0.1.0`.
+checks the Docker server and pins `ciaicd/workspace:1.0.0`. Docker selects
+ARM64 on Apple Silicon and AMD64 on Intel. Both builds support Team OAuth.
 
 Use a public DNS name you control. Point its `A` record to the public IPv4
 address serving this Mac, or use an `AAAA` record for reachable IPv6. Allow
@@ -29,39 +29,46 @@ Replace `workspace.example.com` with your hostname before running these
 commands.
 
 ```sh
-git clone https://github.com/ciaicd/workspace.git ciaicd-workspace
-cd ciaicd-workspace
 (
   set -eu
+  git clone https://github.com/ciaicd/workspace.git ciaicd-workspace
+  cd ciaicd-workspace
   umask 077
   test -s .env || printf '%s\n' 'WORKSPACE_MCP_HOST=workspace.example.com' > .env
-  case "$(docker info --format '{{.Architecture}}')" in
-    aarch64|arm64)
-      grep -q '^WORKSPACE_IMAGE=' .env ||
-        printf '%s\n' 'WORKSPACE_IMAGE=ciaicd/workspace:0.1.8-arm64' >> .env
-      ;;
-  esac
+  sh ./workspace-image.sh --init
   test -s admin-password || openssl rand -hex 32 > admin-password
   test -s vault.key || openssl rand -base64 32 > vault.key
+  docker compose -f compose.mac.yaml config --images
   docker compose -f compose.mac.yaml pull
   docker compose -f compose.mac.yaml up -d --wait --wait-timeout 180
 )
 ```
 
+For the commands below, first run `cd ciaicd-workspace`.
+The initializer preserves an existing `WORKSPACE_IMAGE` pin in `.env`.
+An exported `WORKSPACE_IMAGE` overrides `.env` for Compose.
+
 Once public DNS and the ports are reachable, Caddy can request the HTTPS
 certificate. To follow issuance, use `docker compose -f compose.mac.yaml logs
 -f mcp-gateway`.
 
-## Upgrade an existing Apple Silicon installation
+## Upgrade an existing Mac installation
 
-Set `WORKSPACE_IMAGE=ciaicd/workspace:0.1.8-arm64` in the existing `.env`.
+Back up the installation and Vault key. Set
+`WORKSPACE_IMAGE=ciaicd/workspace:1.0.0` in the existing `.env` and check
+`docker compose -f compose.mac.yaml config --images` before upgrading.
 In the same installation directory, run the two commands below to preserve
 the Workspace data, CI cache, and TLS certificates in their existing volumes.
 
 ```sh
-docker compose -f compose.mac.yaml pull
-docker compose -f compose.mac.yaml up -d --wait --wait-timeout 180
+docker compose -f compose.mac.yaml pull &&
+  docker compose -f compose.mac.yaml up -d --wait --wait-timeout 180
 ```
+
+Verify `/readyz` and check `build.workspace_version` in the private
+`workspace_connection_check` response. Existing projects retain **Trusted
+reviewers only**. To roll back, stop the service and restore the previous
+image pin, pre-upgrade data volumes and matching Vault key together.
 
 ## Sign in and invite your team
 
@@ -69,7 +76,9 @@ Open [Workspace](http://127.0.0.1:7070) on the Mac and sign in as `admin` using
 the password in `admin-password`. Follow the [Quick Start Guide](QUICK-START.md)
 to set up the first project, then use **Access & settings → Team MCP invitation**
 to create one code for the installation. Share that code and the public HTTPS
-MCP URL. Agents choose a project after signing in.
+MCP URL privately. Agents enter the code on the OAuth sign-in page and choose
+a project. For new projects, review [who can approve and merge](MCP.md#choose-a-review-policy)
+before inviting anyone. Keep the Owner token and Vault key on the private side.
 
 From another network, check that `/mcp` returns `401` with an OAuth
 `WWW-Authenticate` header. The metadata should advertise the same HTTPS URL.
