@@ -1,0 +1,15 @@
+# Overlay for deploy/workspace/compose.yaml or compose.mac.yaml
+services:
+  workspace:
+    environment:
+      CIAICD_JOB_NAMESPACE: local-spool
+    volumes:
+      - type: bind
+        source: ${WORKSPACE_JOB_DIRECTORY:?Provide a private empty job directory}
+        target: /run/ciaicd-jobs
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${WORKSPACE_JOB_POLICY:?Provide a directory containing images.json}
+        target: /run/ciaicd-kube
+        read_only: true
+        bind: {create_host_path: false}
