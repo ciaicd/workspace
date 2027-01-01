@@ -1,0 +1,141 @@
+{{- if .Values.executor.enabled }}
+{{- $e := .Values.executor }}
+{{- if or (eq $e.namespace .Release.Namespace) (not (regexMatch "^ciaicd-jobs-[a-z0-9-]+$" $e.namespace)) (gt (len $e.namespace) 63) }}
+{{- fail "Use a separate, dedicated ciaicd-jobs-* namespace" }}
+{{- end }}
+{{- $worker := printf "%s-executor" .Release.Name }}
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: ciaicd-check, namespace: {{ $e.namespace }}}
+automountServiceAccountToken: false
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: isolate-checks, namespace: {{ $e.namespace }}}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: {{ .Release.Namespace }}}
+          podSelector:
+            matchLabels: {app: {{ $worker }}}
+      ports: [{protocol: TCP, port: 18080, endPort: 18111}]
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata: {name: limit-checks, namespace: {{ $e.namespace }}}
+spec:
+  hard:
+    count/jobs.batch: "32"
+    count/configmaps: "40"
+    pods: "16"
+    limits.memory: 16Gi
+    limits.cpu: "16"
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: {{ $worker }}}
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: {{ $worker }}, namespace: {{ $e.namespace }}}
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "delete"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["create", "delete"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: {{ $worker }}, namespace: {{ $e.namespace }}}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: {{ $worker }}}
+subjects:
+  - {kind: ServiceAccount, name: {{ $worker }}, namespace: {{ .Release.Namespace }}}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: {{ $worker }}}
+data:
+  images.json: {{ required "Approve project runner images" $e.images | toJson | quote }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: {{ $worker }}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: {{ $worker }}}}
+  template:
+    metadata: {labels: {app: {{ $worker }}}}
+    spec:
+      serviceAccountName: {{ $worker }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: executor
+          image: {{ .Values.image | quote }}
+          imagePullPolicy: {{ if .Values.offline }}Never{{ else }}IfNotPresent{{ end }}
+          command: [/usr/local/bin/ciaicd]
+          args: [worker]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "2", memory: 2Gi, ephemeral-storage: 512Mi}
+          env:
+            - {name: HOME, value: /tmp}
+            {{- with $e.vaultBrokerURL }}
+            - {name: CIAICD_VAULT_BROKER_URL, value: {{ . | quote }}}
+            {{- end }}
+            - name: CIAICD_JOB_IP
+              valueFrom: {fieldRef: {fieldPath: status.podIP}}
+            - {name: CIAICD_JOB_NAMESPACE, value: {{ $e.namespace | quote }}}
+            - {name: CIAICD_JOB_RUNTIME, value: {{ required "Provide a sandbox RuntimeClass" $e.runtimeClass | quote }}}
+            - {name: CIAICD_PUBLIC_URL, value: {{ .Values.publicURL | quote }}}
+            - {name: CIAICD_DATA_DIR, value: /data}
+            - {name: CIAICD_DATABASE_URL_FILE, value: /run/workspace/database_url}
+            - {name: CIAICD_DOCKER_OPERATIONS_IN_WORKER, value: "true"}
+          volumeMounts:
+            - {name: workspace, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+            - {name: connection, mountPath: /run/workspace, readOnly: true}
+            - {name: api, mountPath: /run/ciaicd-kube, readOnly: true}
+      volumes:
+        - name: workspace
+          persistentVolumeClaim: {claimName: {{ .Values.claim | quote }}}
+        - name: tmp
+          emptyDir: {sizeLimit: 256Mi}
+        - name: connection
+          secret:
+            secretName: {{ .Values.existingSecret | quote }}
+            defaultMode: 0440
+            items: [{key: database_url, path: database_url}]
+        - name: api
+          projected:
+            defaultMode: 0440
+            sources:
+              - serviceAccountToken: {expirationSeconds: 600, path: token}
+              - configMap:
+                  name: kube-root-ca.crt
+                  items: [{key: ca.crt, path: ca.crt}]
+              - configMap:
+                  name: {{ $worker }}
+                  items: [{key: images.json, path: images.json}]
+{{- end }}
