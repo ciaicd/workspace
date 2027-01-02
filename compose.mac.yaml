@@ -1,12 +1,15 @@
 name: ciaicd-workspace
 services:
   workspace:
-    image: ${WORKSPACE_IMAGE:?Run sh ./workspace-image.sh --init or set WORKSPACE_IMAGE in .env}
-    privileged: true
+    image: ${WORKSPACE_IMAGE:?Set WORKSPACE_IMAGE to the verified digest in the environment}
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID, KILL]
     cgroup: private
     mem_limit: ${WORKSPACE_MEMORY_LIMIT:-4g}
     memswap_limit: ${WORKSPACE_MEMORY_LIMIT:-4g}
     environment:
+      CIAICD_AUTO_DEVELOPMENT_SETUP: "${CIAICD_AUTO_DEVELOPMENT_SETUP:-true}"
       CIAICD_ADMIN_USER: admin
       CIAICD_ADMIN_PASSWORD_FILE: /run/secrets/admin_password
       CIAICD_DEVELOPER_BOOTSTRAP: "1"
@@ -17,9 +20,12 @@ services:
       CIAICD_WORKER_CONCURRENCY: "${WORKSPACE_WORKER_CONCURRENCY:-1}"
       CIAICD_JOB_MAX_MEMORY_MIB: "${WORKSPACE_JOB_MAX_MEMORY_MIB:-2048}"
       CIAICD_VAULT_MASTER_KEY_FILE: /run/secrets/vault_key
+      CIAICD_BROWSER_ORIGINS: ${CIAICD_BROWSER_ORIGINS:-}
+      CIAICD_BROWSER_RUNNER_SHA256: ${CIAICD_BROWSER_RUNNER_SHA256:-}
     ports:
       - "127.0.0.1:7070:7070"
     volumes:
+      - database-identity:/var/lib/ciaicd-identity
       - workspace-data:/var/lib/ciaicd
       - workspace-docker:/var/lib/docker
     secrets: [admin_password, vault_key]
@@ -57,6 +63,7 @@ secrets:
     file: ${WORKSPACE_VAULT_KEY_FILE:-./vault.key}
 
 volumes:
+  database-identity:
   workspace-data:
   workspace-docker:
   caddy-data:

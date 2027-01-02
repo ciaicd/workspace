@@ -3,7 +3,21 @@
 }
 
 {$CIAICD_MCP_SITE:http://:8080} {
-	@agent_endpoints path /mcp /.well-known/oauth-protected-resource/mcp /.well-known/oauth-authorization-server/oauth/task-agents/connect /oauth/task-agents/connect/register /oauth/task-agents/connect/authorize /oauth/task-agents/connect/token
+	@agent_endpoints path /mcp /api/agent-pools/enroll /.well-known/oauth-protected-resource/mcp /.well-known/oauth-authorization-server/oauth/task-agents/connect /oauth/task-agents/connect/register /oauth/task-agents/connect/authorize /oauth/task-agents/connect/prepare /oauth/task-agents/connect/confirm /oauth/task-agents/connect/token
+	@profile_helper {
+		method GET HEAD
+		path /ciaicd-profile.py /ciaicd-mcp-bridge.py
+	}
+	handle @profile_helper {
+		reverse_proxy {$CIAICD_MCP_UPSTREAM}
+	}
+	@tested_image {
+		method GET HEAD
+		path_regexp tested_image ^/api/task-agents/tasks/[0-9a-f-]{36}/images/[0-9a-f-]{36}/image-[a-zA-Z0-9_-]+$
+	}
+	handle @tested_image {
+		reverse_proxy {$CIAICD_MCP_UPSTREAM}
+	}
 	handle @agent_endpoints {
 		rewrite /mcp /mcp/task-agents
 		rewrite /.well-known/oauth-protected-resource/mcp /.well-known/oauth-protected-resource/mcp/task-agents

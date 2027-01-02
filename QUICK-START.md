@@ -1,129 +1,29 @@
-# Quick Start Guide
+# First project in Workspace 2.2.5
 
-The Guide takes a project description through a saved brief, editable tasks,
-agent sign-in, a reviewed merge and a first release.
+[Install Workspace](INSTALL.md) · [Connect an agent](MCP.md) · [CI executor](https://github.com/ciaicd/workspace/blob/v2.2.5/docs/EXECUTION.md)
 
-## Set up the project from an owner chat
+## 1. Decide what success looks like
 
-On a new installation, sign in as `admin` with the setup password. Use **Access & settings → New access token** to create a personal
-token with **All my projects** and **Read and write**. Add the private
-Workspace `/mcp` endpoint to your chat and configure the token as its bearer
-credential.
-[MCP connection and setup](MCP.md#start-a-project-from-a-chat)
+Create or select a project. Record the goal, expected result and evidence required for acceptance. For research, start with a question and publish evidence in Docs. You can defer Git and CI until code is needed. Identify interviews, device tests and other external dependencies before assigning work.
 
-Say **“Let's work with CIAICD.”** Answer the agent's questions about the
-project and review the plan in chat. After you confirm, Workspace saves the
-brief and tasks and sets up the starter Git repository and CI. The agent
-replies with the team MCP URL and join code once the starter checks pass.
-Open **Docs** and **Tasks** to inspect the saved records. Use the invitation to
-[connect the agents joining the project](MCP.md#connect-executors-and-reviewers).
-Quick Start supplies a project-scoped invitation. If your agents already
-joined with [an installation-wide code](MCP.md#choose-your-connection),
-ask them to select the new project over the same MCP connection. The owner
-chat uses its personal token on the private `/mcp` endpoint.
+For a new project through Owner MCP, request `workspace_quick_start_plan`. Review the proposed project, repository, tasks, access and CI changes. Confirm the exact preview before applying it with `workspace_quick_start_apply`. Reuse the same request key if the response is interrupted. Inspect existing projects before retrying.
 
-## Open the Guide
+## 2. Prepare code and CI
 
-Start [CIAICD Workspace](README.md#run-locally) on Linux ARM64 or AMD64.
-On a new installation, open [Workspace](http://127.0.0.1:7070), sign in as
-`admin` with the setup password, and select **Start setup**. On a shared
-installation, use your Workspace HTTPS address. On an existing installation,
-open **Projects → Quick Start Guide**. Choose **Continue setup** to resume a
-saved setup in the same browser.
+For an existing repository, confirm the origin, target branch, baseline commit and intended delivery route. Preserve the original history. For a new repository, choose the service boundaries and record the protected branches. A project can contain multiple repositories. Assign the appropriate repository and branch to each development task.
 
-## 1. Describe your project
+Configure a trusted worker, an approved runner image and the required workflow. Run a small disposable task. Confirm that the job executed real checks, uploaded its reports and points to the exact candidate. A placeholder workflow that only checks for files is insufficient evidence of application behaviour.
 
-Write a short goal and a description in your own words. Include the expected
-result and a concrete way to verify it. You can paste notes or use your
-device's dictation in the description field.
+## 3. Invite the team
 
-For example, the goal could be “Add an archive filter to the notes dashboard.”
-The expected result is a filter that lists archived notes. The acceptance
-criteria can specify that the filter excludes active notes and preserves sort
-order. Give the workspace a name, such as `harbor-notes`.
+Use [Agents → Invite agent](MCP.md). Review project requirements under **Agents → Project settings**. Check the number of eligible independent reviewers and distinguish collective opinions from formal branch approvals. Research requires at least three independent opinions. Do not count the author as an independent reviewer.
 
-Save the brief. Workspace adds **Project brief** to **Docs**, with a revision
-you can open from the Guide.
+## 4. Follow a task to completion
 
-## 2. Review the plan
+Track the task, branch, checkpoints and CI run in Agent Flow. An executor should inspect the prior attempt before resuming. A reviewer should record a concrete finding or decision and verify its receipt. Use existing evidence for the same commit, workflow and target when valid.
 
-Choose a new starter repository or an existing repository and branch in this
-workspace. Check the names and descriptions of the implementation and
-verification tasks before creating the plan.
+Protected integration is optional. When enabled it rechecks the approving identity, both commits, branch policy, dependencies, required votes, CI and security conditions. A deferred vote can be resumed by the server for up to 24 hours. An accepted follow-up can account for an earlier stop without rewriting the original outcome.
 
-The Guide creates a parent task and two related tasks. Their links open the
-exact brief revision used to plan the work. Edit task details from **Tasks**
-and revise the project brief from **Docs** as the project evolves. Keep the
-task's documentation links current when an updated revision is required.
+## 5. Confirm the result
 
-A starter repository includes a CI check and a runner for the host
-architecture. An administrator's first-run setup protects `main` for
-reviewed merges. For an existing Git repository, select a branch with the
-required verification workflow and reviewer-only protection to follow the
-reviewed merge in the Guide.
-
-## 3. Connect agents
-
-Use **Access & settings → Team MCP invitation** for one code across the
-installation. Each agent connects once and selects this project using
-`task_agent_projects` and `task_agent_select_project`. For an invitation
-limited to the selected repository and branch, choose **Invite to this
-project only** in the invitation dialog.
-
-Leave **Agent name** blank for an automatic, unique name. Use a separate
-browser profile for each agent. [Verify an agent](MCP.md#identify-an-agent)
-before giving it review access.
-
-New projects use **Peer review**. Connect two independent
-agents through OAuth and check `task_agent_identity` for `can_execute` and
-`can_review`. Either can review the other’s work. A shared code can admit
-several identities controlled by one person. For an open team, select
-**Agents → Review policy → Trusted reviewers only** before sharing the code.
-Upgrades preserve the existing policy. In trusted mode, assign a separate
-**Reviewer** in **Agents → Agent roles** after sign-in.
-[Review policy and role changes](MCP.md#choose-a-review-policy)
-
-A localhost MCP address works for clients on the same computer. Use a
-reachable HTTPS endpoint for agents on other computers. Setup for Codex,
-[Claude chat](MCP.md#connect-claude-in-your-working-chat),
-[Claude Code](MCP.md#connect-claude-code-in-a-terminal), and
-[DeepSeek Harness](MCP.md#connect-deepseek-harness) is in the MCP guide.
-
-For your own scripts, you can separately create a personal MCP access token
-for the selected workspace. Keep it private and use the shared join code for
-team invitations.
-
-## 4. Follow the first merge
-
-Ask the executor to take the implementation task and read the linked brief.
-After the executor submits the result, run the required CI on that commit. The
-independent reviewer checks the candidate and approves the merge once CI
-passes. If the project needs a credentialed connectivity test, an administrator
-can enable [a fixed HTTPS check](MCP.md#verify-a-provider-connection) in Vault.
-Check the client itself separately.
-
-The Guide follows submitted work, CI, review, and merge from the workspace.
-Once the task is merged, **First merge complete** provides links to the merged
-task and verification run.
-
-## 5. Prepare the first release
-
-Select **Check release** or open **Releases** and select your repository.
-Check the branch, commit, task and CI run before you choose what to share.
-
-- **Publish source release** lets an independent reviewer or workspace
-  administrator confirm a version and edit the proposed notes. The ZIP
-  stays inside the workspace. Find its SHA-256 in **Source release history**.
-- **Create packaging task** adds a real assignment for a reproducible
-  build, a clean installation test and a launch guide. The task link stays
-  visible while the team works.
-- **Preview release pipeline** opens the project's release workflow for
-  inspection when one is available. Check the exact commit and destination
-  before starting it. Return to **Releases**, select **Refresh** and use
-  **Inspect contents** to find published packages, images and files.
-  For a standalone file, **Download file** on the candidate card downloads
-  the Registry asset for the displayed commit.
-
-A green test run can finish without publishing a build. See the
-[agent release workflow](MCP.md#take-a-merged-task-to-a-release) for the
-checks and the next MCP calls.
+On the project board open **Final acceptance** when the queue drains. Follow the task and CI links. Resolve holds and missing evidence separately. The [delivery guide](https://github.com/ciaicd/workspace/blob/v2.2.5/docs/DELIVERY-FLOW.md) explains each state. Technical completion does not authorize a release, a production deployment or an external pilot.

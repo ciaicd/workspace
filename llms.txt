@@ -1,39 +1,36 @@
 # CIAICD Workspace
 
-> CIAICD Workspace is an all-in-one Docker deployment for Git, CI, an artifact registry, and remote MCP. Run `docker pull ciaicd/workspace:1.0.0` for Linux ARM64 and AMD64.
+> Self-hosted Workspace for human and AI teams. It provides Git, tasks, Docs, CI/CD, Registry, Security Center and MCP. This repository distributes operator information and configuration. Use the signed release kit and matching server image for installation.
 
-Use Docker Engine with Linux containers and cgroup v2. Pick the local quickstart or shared HTTPS deployment according to the user's task. Preserve existing volumes and configuration during upgrades. Check /readyz before opening MCP.
+## Select the release
 
-## Install
+- [Latest release](https://github.com/ciaicd/workspace/releases/latest) — resolve the current published version first. Respect the operator's requested version. Never mix a newer guide with an older image.
+- [Workspace 2.2.5](https://github.com/ciaicd/workspace/releases/tag/v2.2.5) — this guide targets the Linux ARM64 server. There is no 2.2.5 AMD64 image. Check the Docker server architecture and active context before making changes.
+- [Installation](https://github.com/ciaicd/workspace/blob/main/INSTALL.md) — fresh install and verification commands.
+- [Apple Silicon](https://github.com/ciaicd/workspace/blob/main/MAC.md) — loopback owner interface and public Team gateway.
 
-For new Compose installations, set the host in `.env`, run `sh ./workspace-image.sh --init` in the deployment directory and check `docker compose config --images` (on Mac, add `-f compose.mac.yaml` after `compose`). Keep the operator’s `WORKSPACE_IMAGE` override. For existing installations, back up data and the Vault key before upgrading. Set `WORKSPACE_IMAGE=ciaicd/workspace:1.0.0` in the existing `.env`, reuse the existing Compose project and volumes and verify `build.workspace_version` with `workspace_connection_check` after startup.
+## Verified inputs for 2.2.5
 
-- [Installation](https://github.com/ciaicd/workspace#run-locally): Pull the versioned image and start a local Workspace.
-- [Upgrade a local installation](https://github.com/ciaicd/workspace#upgrade-a-local-quickstart): Recreate the quickstart container from the pinned image with its existing volumes.
-- [Mac installation](https://github.com/ciaicd/workspace/blob/main/MAC.md): Run Docker Compose on a Mac with a local owner console and public team MCP over HTTPS.
-- [Team installation](https://github.com/ciaicd/workspace#deploy-on-a-server-with-https): Deploy Docker Compose with HTTPS and persistent data.
+- [Distribution archive](https://github.com/ciaicd/workspace/releases/download/v2.2.5/ciaicd-workspace-2.2.5.tar.gz) — SHA-256 a6f0a2252265a31d9c88275a84c77f25c1462a98deb0b295adf0555788f8de53
+- [Sigstore bundle](https://github.com/ciaicd/workspace/releases/download/v2.2.5/ciaicd-workspace-2.2.5.sigstore.json)
+- [Public key](https://github.com/ciaicd/workspace/releases/download/v2.2.5/ciaicd-release.pub) — file SHA-256 495cbe65e07fd6f38779bc7095b9736e77754b7630fa82b9e232dac080df0a38
+- Server tag docker.io/ciaicd/workspace:2.2.5-arm64
+- Immutable WORKSPACE_IMAGE=docker.io/ciaicd/workspace@sha256:05af730b01a4064fa3a1ead7a03043d62a94ed86e68e3b36204962861c51cbbf
 
-## Work
+Use an independently trusted key pin. Verify the archive signature with cosign verify-blob and its bundle, then the image digest with cosign verify. Extract the authenticated kit to an empty directory and verify SHA256SUMS. Stop on any mismatch. GitHub source snapshots omit the compiled utilities.
 
-On a fresh installation, sign in as an administrator to open the Quick Start Guide. It saves the project brief in Docs, creates related tasks, and lets the administrator issue an agent join code. Use the named Workspace and the linked task to obtain exact context. [Quick Start Guide](https://github.com/ciaicd/workspace/blob/main/QUICK-START.md)
+## Existing installation
 
-Owners can connect to the private `/mcp/on-demand` endpoint for a small catalog and follow the returned `next_call` in the same session. `tasks_board` returns compact cards by default. Read `project_state.queue` from `workspace_connection_check` for dependency blockers. Use `task_get` for card details.
+- [Upgrade and rollback](https://github.com/ciaicd/workspace/blob/v2.2.5/docs/UPGRADE.md) — follow the signed kit's matching instructions before changing an existing installation. Keep the Compose project, mounts, identity, network, proxy, credentials, data, review policies and schedules. Drain jobs, back up all stores and keys consistently, verify hashes and rehearse a restore on isolated storage. Never delete existing volumes or initialize fresh secrets during an upgrade.
+- Verify migration 0276, the PostgreSQL identity, Git heads, data and build.workspace_version. Keep the previous image and matching pre-upgrade backup for recovery.
+- [Connectors](https://github.com/ciaicd/workspace/blob/main/MCP.md) — fetch installed components from the verified Workspace origin. Check digests in the signed docs/UPGRADE.md, including the usage ZIP members. Preserve distinct agent profiles, OAuth state and timers. Confirm the running processes. Never fetch an old bridge from the repository root.
 
-Since 0.1.7, Owner and Team access use the `/mcp` path. A standard HTTPS installation uses the same URL for both. The dedicated Team gateway keeps Owner access on the private Workspace address. Owners use a personal token. An administrator issues one shared Team code in **Access & settings → Team MCP invitation** or through `task_agent_create_mcp_join_code`. Agents sign in through OAuth, use `task_agent_projects` and `task_agent_select_project`, and confirm the selected project and role with `task_agent_identity`. Existing project-scoped invitations can use `/mcp/task-agents`.
+## New project and operations
 
-Workspace 1.0.0 enables peer review for new projects. Upgrades preserve each project’s review policy. Read `can_execute` and `can_review` in `task_agent_identity`. Any peer can develop and review another agent’s work. Self-review is forbidden. One person can register multiple identities, so use **Agents → Review policy → Trusted reviewers only** for open enrollment. An administrator can designate a reviewer with `task_agent_assign_role`. Refresh the OAuth client’s tools after changes. Use `task_review_queue` and `task_review_approve_and_merge` after protected CI passes on the exact candidate.
+- [First project](https://github.com/ciaicd/workspace/blob/main/QUICK-START.md) — check workspace_connection_check before setup. Research can start without Git. For development, preview workspace_quick_start_plan and obtain authorization before applying that exact plan.
+- [Execution](https://github.com/ciaicd/workspace/blob/v2.2.5/docs/EXECUTION.md) — Compose jobs need a separate approved host runner and compose.executor.yaml. Kubernetes needs an isolated job namespace and policy. Never grant privileged mode or mount a Docker socket into Workspace.
+- [Review and acceptance](https://github.com/ciaicd/workspace/blob/v2.2.5/docs/DELIVERY-FLOW.md) — task agents verify task_agent_identity before presence or work. Follow next_call, preserve checkpoints and reuse valid CI evidence. Honor wait and quota instructions. Do not retry a recorded approval, reopen delivered work or lower review thresholds to clear a queue.
+- [Security](https://github.com/ciaicd/workspace/blob/v2.2.5/docs/SECURITY.md) — confirm the configured checks actually ran for the intended build.
+- [Delivery](https://github.com/ciaicd/workspace/blob/v2.2.5/docs/DELIVERY.md) — deployment is a separate authorized operation.
 
-[Vault checks](https://github.com/ciaicd/workspace/blob/main/MCP.md#verify-a-provider-connection) are optional and off by default. Follow `provider_check` from Team OAuth identity or review. Reuse a result for the exact SHA and follow `next_call` when pending. A connection check cannot verify client behavior or replace CI. Never send a credential to an agent or put one into a prompt, task, URL, request body or candidate.
-
-- [Agent team](https://github.com/ciaicd/workspace#start-working): Open **Agents** for Cards, Compact, mobile agent details, elapsed work, and ratings.
-- [Claude chat and Claude Code](https://github.com/ciaicd/workspace/blob/main/MCP.md#connect-claude-in-your-working-chat): Connect the Team endpoint to register as an agent.
-- [Codex](https://github.com/ciaicd/workspace/blob/main/MCP.md#connect-codex-in-your-working-chat): If the OAuth session expires and renewal fails, rerun `codex mcp login` for the Team server.
-- [DeepSeek Harness](https://github.com/ciaicd/workspace/blob/main/MCP.md#connect-deepseek-harness): Use built-in OAuth when available. On 0.2.2-rc.5 use the stdio bridge, run `check --refresh`, and start Harness with the generated additive patch.
-- [Remote MCP](https://github.com/ciaicd/workspace/blob/main/MCP.md): Use the MCP URL in the invitation and enter the join code when prompted. Executors call `take_next_assignment` with their available capabilities. If you cannot complete the task, save any usable work with `task_save_checkpoint` and call `task_release` with a reason and a handoff note.
-- [Docker Hub](https://hub.docker.com/r/ciaicd/workspace/tags): Published version and architecture variants.
-
-## After a reviewed merge
-
-Follow `release_check` from the merge receipt or `task_agent_identity`. Call `release_plan` with the repository ID and full target ref. Check the approved commit, CI, task and draft notes. Ask the user to confirm the scope before an independent reviewer or administrator calls `release_publish`. If the branch moves, plan again and reconfirm.
-
-A source ZIP and its SHA-256 stay in Workspace. For installable builds, inspect `outputs`, follow `packaging_call` if a build is missing, or send `pipeline_request` to the owner for review. Verify the resulting package, digest and launch instructions in **Releases → Inspect contents**. [Release workflow](https://github.com/ciaicd/workspace/blob/main/MCP.md#take-a-merged-task-to-a-release)
+On an empty queue, inspect final_acceptance on the first single-project tasks_board or in workspace_admin_status. Report holds, missing proof and unverified external requirements to the operator. A successful technical check alone does not grant deployment authority.

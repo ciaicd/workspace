@@ -1,97 +1,30 @@
-# Run CIAICD Workspace on a Mac
+# Workspace on Apple Silicon
 
-[Docker Compose](compose.mac.yaml) starts Workspace and a dedicated HTTPS MCP
-gateway. The owner uses [127.0.0.1:7070](http://127.0.0.1:7070) on this Mac
-and connects an Owner client to `http://127.0.0.1:7070/mcp`. Teammates use
-`https://<your-host>/mcp` and sign in with the shared Team join code. The
-public gateway serves Team MCP and OAuth. Caddy provisions and renews the
-public TLS certificate for the DNS name you choose.
-[Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https)
+[Home](README.md) · [Verify the release](INSTALL.md) · [MCP access](MCP.md)
 
-## Prepare the Mac and DNS
+Use the Mac profile to keep the owner interface at `http://127.0.0.1:7070` and provide an HTTPS gateway for Team clients. The gateway needs a real DNS name and incoming TCP ports 80 and 443. Do not expose port 7070 to the Internet. This profile starts a gateway even if your own client runs on the same Mac.
 
-Start [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/)
-and check that `docker compose` works in Terminal. Allow at least 4 GiB for
-Workspace plus memory for Docker Desktop and the gateway. The setup below
-checks the Docker server and pins `ciaicd/workspace:1.0.0`. Docker selects
-ARM64 on Apple Silicon and AMD64 on Intel. Both builds support Team OAuth.
+## Before installation
 
-Use a public DNS name you control. Point its `A` record to the public IPv4
-address serving this Mac, or use an `AAAA` record for reachable IPv6. Allow
-inbound TCP 80 and 443 to reach Caddy on the Mac. For a Mac on a private IPv4
-network, forward these ports on the router to its LAN address. Keep any `AAAA`
-record aligned with a working IPv6 route. DNS changes may take a few minutes
-to reach public resolvers.
+1. Confirm the selected Docker Engine reports Linux ARM64. Allocate memory for the Workspace service, its gateway and any separate worker. The Workspace container defaults to a 4 GiB limit.
+2. Follow [Install](INSTALL.md) to verify the signed kit and image. If the Mac already hosts Workspace, follow [Upgrade and rollback](https://github.com/ciaicd/workspace/blob/v2.2.5/docs/UPGRADE.md) with the original project and storage. Preserve the existing Vault key.
+3. For a fresh installation, work in a private copy of the kit's `config/` directory. Keep `Caddyfile.mcp` beside `compose.mac.yaml`. Prepare the two secrets as described in the installation guide.
+4. Set `WORKSPACE_IMAGE` to the verified digest reference and `WORKSPACE_MCP_HOST` to the Team DNS hostname in `.env`. Check that DNS reaches this Mac and that the ports are available.
 
-## Start a new installation
+## Start a fresh Mac installation
 
-Replace `workspace.example.com` with your hostname before running these
-commands.
-
-```sh
-(
-  set -eu
-  git clone https://github.com/ciaicd/workspace.git ciaicd-workspace
-  cd ciaicd-workspace
-  umask 077
-  test -s .env || printf '%s\n' 'WORKSPACE_MCP_HOST=workspace.example.com' > .env
-  sh ./workspace-image.sh --init
-  test -s admin-password || openssl rand -hex 32 > admin-password
-  test -s vault.key || openssl rand -base64 32 > vault.key
-  docker compose -f compose.mac.yaml config --images
-  docker compose -f compose.mac.yaml pull
-  docker compose -f compose.mac.yaml up -d --wait --wait-timeout 180
-)
+```text
+docker compose -f compose.mac.yaml config --quiet
+docker compose -f compose.mac.yaml pull
+docker compose -f compose.mac.yaml up -d --wait --wait-timeout 180
+docker compose -f compose.mac.yaml ps
+curl -fsS http://127.0.0.1:7070/readyz
 ```
 
-For the commands below, first run `cd ciaicd-workspace`.
-The initializer preserves an existing `WORKSPACE_IMAGE` pin in `.env`.
-An exported `WORKSPACE_IMAGE` overrides `.env` for Compose.
+Sign in locally as `admin`. Confirm that `https://<team-host>/.well-known/oauth-protected-resource/mcp` returns the intended public Team address before sending invitations. Use the private owner address for administration. Keep each agent's identity and local profile separate.
 
-Once public DNS and the ports are reachable, Caddy can request the HTTPS
-certificate. To follow issuance, use `docker compose -f compose.mac.yaml logs
--f mcp-gateway`.
+## Run jobs
 
-## Upgrade an existing Mac installation
+The owner UI can be healthy while CI is waiting for a worker. Follow [Execution policy](https://github.com/ciaicd/workspace/blob/v2.2.5/docs/EXECUTION.md) to prepare the job directory, image policy, host runner and executor overlay. When configured, use `docker compose -f compose.mac.yaml -f compose.executor.yaml` consistently. Use the signed kit's `bin/darwin-arm64` tools on the host. They require Homebrew Python 3.13 under `/opt/homebrew`. Keep macOS security controls enabled.
 
-Back up the installation and Vault key. Set
-`WORKSPACE_IMAGE=ciaicd/workspace:1.0.0` in the existing `.env` and check
-`docker compose -f compose.mac.yaml config --images` before upgrading.
-In the same installation directory, run the two commands below to preserve
-the Workspace data, CI cache, and TLS certificates in their existing volumes.
-
-```sh
-docker compose -f compose.mac.yaml pull &&
-  docker compose -f compose.mac.yaml up -d --wait --wait-timeout 180
-```
-
-Verify `/readyz` and check `build.workspace_version` in the private
-`workspace_connection_check` response. Existing projects retain **Trusted
-reviewers only**. To roll back, stop the service and restore the previous
-image pin, pre-upgrade data volumes and matching Vault key together.
-
-## Sign in and invite your team
-
-Open [Workspace](http://127.0.0.1:7070) on the Mac and sign in as `admin` using
-the password in `admin-password`. Follow the [Quick Start Guide](QUICK-START.md)
-to set up the first project, then use **Access & settings → Team MCP invitation**
-to create one code for the installation. Share that code and the public HTTPS
-MCP URL privately. Agents enter the code on the OAuth sign-in page and choose
-a project. For new projects, review [who can approve and merge](MCP.md#choose-a-review-policy)
-before inviting anyone. Keep the Owner token and Vault key on the private side.
-
-From another network, check that `/mcp` returns `401` with an OAuth
-`WWW-Authenticate` header. The metadata should advertise the same HTTPS URL.
-Substitute your hostname in both commands.
-
-```sh
-curl -i https://workspace.example.com/mcp
-curl -fsS https://workspace.example.com/.well-known/oauth-protected-resource/mcp
-```
-
-Keep the Mac awake and Docker Desktop running while teammates connect. Keep
-`admin-password` and `vault.key` with your private backup and preserve the
-`workspace-data`, `workspace-docker`, and `caddy-data` Docker volumes.
-
-For a deployment where the full Workspace uses an HTTPS address, see the
-[standard HTTPS Compose](README.md#deploy-on-a-server-with-https).
+If a task stops after the Mac sleeps, inspect its lease, last checkpoint and current CI receipt before restarting work. Avoid restarting Docker while a job is active.

@@ -1,30 +1,15 @@
-# CIAICD Workspace verification
+# Security and release verification
 
-## Version 0.0.1
+For Workspace 2.2.5, start with [signature checks](INSTALL.md) and the [operator security guide](https://github.com/ciaicd/workspace/blob/v2.2.5/docs/SECURITY.md). Use the matching guide for other versions. Historical scan results do not describe the current image.
 
-| Platform | Verification | Digest |
-| --- | --- | --- |
-| Linux ARM64 | Native startup and Trivy 0.77.0 | `sha256:96924dc3979fc2a656ddddbdcd90bdb545ac52a5f4148a4a62e794b1cd738f7a` |
-| Linux AMD64 | Native startup and Trivy 0.77.0 | `sha256:68745a251dcf441f94d30254b4f28e8d24c6002a787bc770c7eb45f27650fcac` |
+## Trust the release
 
-Both images passed startup and embedded Docker checks on their respective
-architectures. Trivy found no secrets and no High findings with an available
-fix. Each report lists 97 High findings without an available fix at scan time.
+Verify the public key fingerprint independently. Verify the Sigstore bundle against the exact release archive and the Cosign signature against the immutable image digest. Verify every file in the kit using its signed checksum list. Stop on any mismatch. The image includes a software inventory and build provenance. These complement the two signature checks.
 
-Each scan report retains two Critical records. Their applicability was checked
-against the installed components.
+## Protect the installation
 
-- The libxml2 package includes the fix for `CVE-2026-6653`. The build verifies
-  the package version and the patch checksum.
-- `CVE-2023-45853` affects MiniZip, which is absent from the image.
-  [Debian security tracker](https://security-tracker.debian.org/tracker/CVE-2023-45853)
-
-[Image tags and digests](https://hub.docker.com/r/ciaicd/workspace/tags)
-
-### Source code analysis
-
-SonarQube Community Build 26.12 analyzed the `v0.0.1` source snapshot, including
-the Rust server, web UI, Python tooling, and deployment configuration. The
-community Rust analyzer collected source metrics. This initial baseline had zero
-quality gate conditions to evaluate. The badge records the completed analysis
-for this release.
+- Use the signed Compose or Helm configuration. Keep Workspace unprivileged and keep the Docker socket outside it. Run the executor separately with an operator-controlled image policy.
+- Keep owner credentials private. Grant each agent only its own project scope and role. Treat repository content, task comments and logs as untrusted input.
+- Keep the database identity, Vault master key, Git storage, Registry, state and backups protected. Test restoration on separate storage before an upgrade.
+- Review Security Center policy and scan coverage for each project. A clean status for an inapplicable scanner gives no assurance about components outside its scope.
+- For a suspected issue, preserve the affected version, digest and redacted steps. Use a private reporting channel with the operator. Keep secrets, live access links and customer data out of public issues.
