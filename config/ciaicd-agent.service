@@ -1,0 +1,15 @@
+[Unit]
+Description=CIAICD Workspace supervised agent
+After=network-online.target
+ConditionPathExists=%h/.config/ciaicd/agent.env
+
+[Service]
+Type=exec
+EnvironmentFile=%h/.config/ciaicd/agent.env
+WorkingDirectory=%h/.local/state/ciaicd
+ExecStart=/usr/bin/python3 -B %h/.local/lib/ciaicd/ciaicd-mcp-bridge.py run ${TEAM_URL} --agent-root %h/.local/state/ciaicd --agent ${AGENT_ID} --project ${PROJECT_ID} --if-ready --runtime-events --worker %h/.local/bin/ciaicd-worker
+UMask=0077
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes
+KillMode=control-group
+Restart=no

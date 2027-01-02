@@ -1,0 +1,8 @@
+# Opt-in channel only. Do not mount Docker, the host config or backups here.
+services:
+  workspace:
+    volumes:
+      - type: bind
+        source: ${WORKSPACE_STORAGE_ROOT:?Set an existing absolute persistent directory}/update-channel
+        target: /run/ciaicd-updates
+        bind: {create_host_path: false}
