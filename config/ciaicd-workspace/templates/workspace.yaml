@@ -1,0 +1,108 @@
+{{- if not (regexMatch "^[a-z0-9][a-z0-9./:_-]*@sha256:[a-f0-9]{64}$" .Values.image) }}
+{{- fail "Pin Workspace image by digest" }}
+{{- end }}
+{{- if not (hasPrefix "https://" .Values.publicURL) }}
+{{- fail "Set publicURL to the HTTPS origin" }}
+{{- end }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Release.Name }}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  selector:
+    app: {{ .Release.Name }}
+  ports:
+    - {name: http, port: 7070, targetPort: 7070}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: {{ .Release.Name }}}
+  template:
+    metadata:
+      labels: {app: {{ .Release.Name }}}
+    spec:
+      serviceAccountName: {{ .Release.Name }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: api
+          image: {{ .Values.image | quote }}
+          imagePullPolicy: {{ if .Values.offline }}Never{{ else }}IfNotPresent{{ end }}
+          command: [/usr/local/bin/ciaicd]
+          args: [serve]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi, ephemeral-storage: 64Mi}
+            limits: {cpu: "2", memory: 2Gi, ephemeral-storage: 256Mi}
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: CIAICD_BIND, value: "0.0.0.0:7070"}
+            - {name: CIAICD_PUBLIC_URL, value: {{ .Values.publicURL | quote }}}
+            - {name: CIAICD_DOCKER_OPERATIONS_IN_WORKER, value: "true"}
+            - {name: CIAICD_DATA_DIR, value: /data}
+            - {name: CIAICD_DATABASE_URL_FILE, value: /run/workspace/database_url}
+            - {name: CIAICD_ADMIN_PASSWORD_FILE, value: /run/workspace/admin_password}
+            - {name: CIAICD_VAULT_MASTER_KEY_FILE, value: /run/workspace/vault_key}
+          readinessProbe:
+            httpGet: {path: /readyz, port: 7070}
+            periodSeconds: 4
+          volumeMounts:
+            - {name: workspace, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+            - {name: config, mountPath: /run/workspace, readOnly: true}
+      volumes:
+        - name: workspace
+          persistentVolumeClaim:
+            claimName: {{ required "Set claim to an existing PVC" .Values.claim | quote }}
+        - name: tmp
+          emptyDir: {sizeLimit: 128Mi}
+        - name: config
+          secret:
+            secretName: {{ required "Set existingSecret" .Values.existingSecret | quote }}
+            defaultMode: 0440
+            items:
+              - {key: database_url, path: database_url}
+              - {key: admin_password, path: admin_password}
+              - {key: vault_key, path: vault_key}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  podSelector:
+    matchLabels: {app: {{ .Release.Name }}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {ciaicd-access: ingress}}
+      ports: [{protocol: TCP, port: 7070}]
+  egress:
+    - to:
+        - podSelector: {matchLabels: {ciaicd-access: database}}
+      ports: [{protocol: TCP, port: 5432}]
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]

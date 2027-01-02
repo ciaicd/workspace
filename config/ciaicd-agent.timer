@@ -1,0 +1,11 @@
+[Unit]
+Description=Check CIAICD readiness without starting an idle model
+
+[Timer]
+OnStartupSec=1min
+OnUnitInactiveSec=5min
+RandomizedDelaySec=30s
+Unit=ciaicd-agent.service
+
+[Install]
+WantedBy=timers.target

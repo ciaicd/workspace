@@ -1,0 +1,5 @@
+apiVersion: v2
+name: ciaicd-workspace
+description: Restricted Workspace API for a pre-provisioned database and storage
+version: 2.2.4
+appVersion: "2.2.4"

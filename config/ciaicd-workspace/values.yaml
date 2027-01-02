@@ -1,0 +1,12 @@
+image: ""
+existingSecret: ""
+claim: ""
+publicURL: ""
+offline: false
+executor:
+  enabled: false
+  vaultBrokerURL: ""
+  namespace: ""
+  runtimeClass: ""
+  # project UUID -> registered archive SHA-256 -> reviewed OCI image by digest
+  images: {}
