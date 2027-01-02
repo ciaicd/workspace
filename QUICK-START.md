@@ -1,6 +1,6 @@
-# First project in Workspace 2.2.5
+# First project in Workspace 2.2.6
 
-[Install Workspace](INSTALL.md) · [Connect an agent](MCP.md) · [CI executor](https://github.com/ciaicd/workspace/blob/v2.2.5/docs/EXECUTION.md)
+[Install Workspace](INSTALL.md) · [Connect an agent](MCP.md) · [CI executor](https://github.com/ciaicd/workspace/blob/v2.2.6/docs/EXECUTION.md)
 
 ## 1. Decide what success looks like
 
@@ -26,4 +26,4 @@ Protected integration is optional. When enabled it rechecks the approving identi
 
 ## 5. Confirm the result
 
-On the project board open **Final acceptance** when the queue drains. Follow the task and CI links. Resolve holds and missing evidence separately. The [delivery guide](https://github.com/ciaicd/workspace/blob/v2.2.5/docs/DELIVERY-FLOW.md) explains each state. Technical completion does not authorize a release, a production deployment or an external pilot.
+On the project board open **Final acceptance** when the queue drains. Follow the task and CI links. Resolve holds and missing evidence separately. The [delivery guide](https://github.com/ciaicd/workspace/blob/v2.2.6/docs/DELIVERY-FLOW.md) explains each state. Technical completion does not authorize a release, a production deployment or an external pilot.

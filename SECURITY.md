@@ -1,6 +1,6 @@
 # Security and release verification
 
-For Workspace 2.2.5, start with [signature checks](INSTALL.md) and the [operator security guide](https://github.com/ciaicd/workspace/blob/v2.2.5/docs/SECURITY.md). Use the matching guide for other versions. Historical scan results do not describe the current image.
+For Workspace 2.2.6, start with [signature checks](INSTALL.md) and the [operator security guide](https://github.com/ciaicd/workspace/blob/v2.2.6/docs/SECURITY.md). Use the matching guide for other versions. Historical scan results do not describe the current image.
 
 ## Trust the release
 

@@ -23,7 +23,7 @@ Use the trusted Workspace origin, including its scheme and port. The Mac Team ga
 
 ## Update an installed connector
 
-First verify the server release. Follow the local connectors section of the [signed upgrade guide](https://github.com/ciaicd/workspace/blob/v2.2.5/docs/UPGRADE.md). Obtain matching files from that installation.
+First verify the server release. Follow the local connectors section of the [signed upgrade guide](https://github.com/ciaicd/workspace/blob/v2.2.6/docs/UPGRADE.md). Obtain matching files from that installation.
 
 | Server path | Use |
 |---|---|
@@ -39,4 +39,4 @@ Check the signed file digests, including each ZIP member. Back up profiles, OAut
 
 For the owner, inspect `workspace_admin_status` and the single-project `tasks_board`. For a task agent, follow the server's `next_call`. Use `take_next_assignment` when ready, keep the lease alive at the reported interval and save checkpoints. Read the handoff and existing run logs before starting another test. Stop writes on lease loss. Respect quota cooldowns and server wait instructions.
 
-Review only the offered candidate, verify independent evidence and submit a decision once. Check its receipt. A saved approval can wait for protected integration. Do not cast it again or bypass the configured checks. See [Delivery flow](https://github.com/ciaicd/workspace/blob/v2.2.5/docs/DELIVERY-FLOW.md).
+Review only the offered candidate, verify independent evidence and submit a decision once. Check its receipt. A saved approval can wait for protected integration. Do not cast it again or bypass the configured checks. See [Delivery flow](https://github.com/ciaicd/workspace/blob/v2.2.6/docs/DELIVERY-FLOW.md).

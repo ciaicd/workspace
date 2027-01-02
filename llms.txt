@@ -5,32 +5,34 @@
 ## Select the release
 
 - [Latest release](https://github.com/ciaicd/workspace/releases/latest) — resolve the current published version first. Respect the operator's requested version. Never mix a newer guide with an older image.
-- [Workspace 2.2.5](https://github.com/ciaicd/workspace/releases/tag/v2.2.5) — this guide targets the Linux ARM64 server. There is no 2.2.5 AMD64 image. Check the Docker server architecture and active context before making changes.
+- [Workspace 2.2.6](https://github.com/ciaicd/workspace/releases/tag/v2.2.6) — this guide targets the Linux ARM64 server. There is no 2.2.6 AMD64 image. Check the Docker server architecture and active context before making changes.
 - [Installation](https://github.com/ciaicd/workspace/blob/main/INSTALL.md) — fresh install and verification commands.
 - [Apple Silicon](https://github.com/ciaicd/workspace/blob/main/MAC.md) — loopback owner interface and public Team gateway.
 
-## Verified inputs for 2.2.5
+## Verified inputs for 2.2.6
 
-- [Distribution archive](https://github.com/ciaicd/workspace/releases/download/v2.2.5/ciaicd-workspace-2.2.5.tar.gz) — SHA-256 a6f0a2252265a31d9c88275a84c77f25c1462a98deb0b295adf0555788f8de53
-- [Sigstore bundle](https://github.com/ciaicd/workspace/releases/download/v2.2.5/ciaicd-workspace-2.2.5.sigstore.json)
-- [Public key](https://github.com/ciaicd/workspace/releases/download/v2.2.5/ciaicd-release.pub) — file SHA-256 495cbe65e07fd6f38779bc7095b9736e77754b7630fa82b9e232dac080df0a38
-- Server tag docker.io/ciaicd/workspace:2.2.5-arm64
-- Immutable WORKSPACE_IMAGE=docker.io/ciaicd/workspace@sha256:05af730b01a4064fa3a1ead7a03043d62a94ed86e68e3b36204962861c51cbbf
+- [Distribution archive](https://github.com/ciaicd/workspace/releases/download/v2.2.6/ciaicd-workspace-2.2.6.tar.gz) — SHA-256 4950f7d9fbd758d74e2f1f869ce09ebe03d787027a8276a615f72f79a5d80e41
+- [Sigstore bundle](https://github.com/ciaicd/workspace/releases/download/v2.2.6/ciaicd-workspace-2.2.6.sigstore.json)
+- [Public key](https://github.com/ciaicd/workspace/releases/download/v2.2.6/ciaicd-release.pub) — file SHA-256 495cbe65e07fd6f38779bc7095b9736e77754b7630fa82b9e232dac080df0a38
+- Server tag docker.io/ciaicd/workspace:2.2.6-arm64
+- Immutable WORKSPACE_IMAGE=docker.io/ciaicd/workspace@sha256:d35f8d7a89c5a88f7fa705a2aed99e6e5d946512e2a72d07e68931023fa7e19a
+
+Install from the signed kit. Root Compose examples in main use legacy volumes. Check [host paths](https://github.com/ciaicd/workspace/blob/v2.2.6/docs/STORAGE.md), preserve existing data and use the explicit WORKSPACE_STORAGE_ROOT layout in the signed kit only after an offline migration and restore test. Check actual bind sources after recreation. Use [project export and import](https://github.com/ciaicd/workspace/blob/v2.2.6/docs/PROJECT-TRANSFER.md) only to move an individual project. Keep credentials and recovery keys separate. Follow [host update setup](https://github.com/ciaicd/workspace/blob/v2.2.6/docs/UPDATES.md) for administrator-approved upgrades. Use ciaicd-runner with --security-db-dir and the separate scanner digest.
 
 Use an independently trusted key pin. Verify the archive signature with cosign verify-blob and its bundle, then the image digest with cosign verify. Extract the authenticated kit to an empty directory and verify SHA256SUMS. Stop on any mismatch. GitHub source snapshots omit the compiled utilities.
 
 ## Existing installation
 
-- [Upgrade and rollback](https://github.com/ciaicd/workspace/blob/v2.2.5/docs/UPGRADE.md) — follow the signed kit's matching instructions before changing an existing installation. Keep the Compose project, mounts, identity, network, proxy, credentials, data, review policies and schedules. Drain jobs, back up all stores and keys consistently, verify hashes and rehearse a restore on isolated storage. Never delete existing volumes or initialize fresh secrets during an upgrade.
+- [Upgrade and rollback](https://github.com/ciaicd/workspace/blob/v2.2.6/docs/UPGRADE.md) — follow the signed kit's matching instructions before changing an existing installation. Keep the Compose project, mounts, identity, network, proxy, credentials, data, review policies and schedules. Drain jobs, back up all stores and keys consistently, verify hashes and rehearse a restore on isolated storage. Never delete existing volumes or initialize fresh secrets during an upgrade.
 - Verify migration 0276, the PostgreSQL identity, Git heads, data and build.workspace_version. Keep the previous image and matching pre-upgrade backup for recovery.
 - [Connectors](https://github.com/ciaicd/workspace/blob/main/MCP.md) — fetch installed components from the verified Workspace origin. Check digests in the signed docs/UPGRADE.md, including the usage ZIP members. Preserve distinct agent profiles, OAuth state and timers. Confirm the running processes. Never fetch an old bridge from the repository root.
 
 ## New project and operations
 
 - [First project](https://github.com/ciaicd/workspace/blob/main/QUICK-START.md) — check workspace_connection_check before setup. Research can start without Git. For development, preview workspace_quick_start_plan and obtain authorization before applying that exact plan.
-- [Execution](https://github.com/ciaicd/workspace/blob/v2.2.5/docs/EXECUTION.md) — Compose jobs need a separate approved host runner and compose.executor.yaml. Kubernetes needs an isolated job namespace and policy. Never grant privileged mode or mount a Docker socket into Workspace.
-- [Review and acceptance](https://github.com/ciaicd/workspace/blob/v2.2.5/docs/DELIVERY-FLOW.md) — task agents verify task_agent_identity before presence or work. Follow next_call, preserve checkpoints and reuse valid CI evidence. Honor wait and quota instructions. Do not retry a recorded approval, reopen delivered work or lower review thresholds to clear a queue.
-- [Security](https://github.com/ciaicd/workspace/blob/v2.2.5/docs/SECURITY.md) — confirm the configured checks actually ran for the intended build.
-- [Delivery](https://github.com/ciaicd/workspace/blob/v2.2.5/docs/DELIVERY.md) — deployment is a separate authorized operation.
+- [Execution](https://github.com/ciaicd/workspace/blob/v2.2.6/docs/EXECUTION.md) — Compose jobs need a separate approved host runner and compose.executor.yaml. Kubernetes needs an isolated job namespace and policy. Never grant privileged mode or mount a Docker socket into Workspace.
+- [Review and acceptance](https://github.com/ciaicd/workspace/blob/v2.2.6/docs/DELIVERY-FLOW.md) — task agents verify task_agent_identity before presence or work. Follow next_call, preserve checkpoints and reuse valid CI evidence. Honor wait and quota instructions. Do not retry a recorded approval, reopen delivered work or lower review thresholds to clear a queue.
+- [Security](https://github.com/ciaicd/workspace/blob/v2.2.6/docs/SECURITY.md) — confirm the configured checks actually ran for the intended build.
+- [Delivery](https://github.com/ciaicd/workspace/blob/v2.2.6/docs/DELIVERY.md) — deployment is a separate authorized operation.
 
 On an empty queue, inspect final_acceptance on the first single-project tasks_board or in workspace_admin_status. Report holds, missing proof and unverified external requirements to the operator. A successful technical check alone does not grant deployment authority.
