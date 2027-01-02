@@ -1,0 +1,21 @@
+[Unit]
+Description=Validate an approved offline CIAICD security inventory
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+StateDirectory=ciaicd-security-updates
+StateDirectoryMode=0750
+EnvironmentFile=/etc/ciaicd/security-updates.env
+ExecStart=/opt/ciaicd/updates/ciaicd-security-updates /var/lib/ciaicd-mirror ${CIAICD_EXPECTED_INVENTORY_SHA256} /var/lib/ciaicd-security-updates/verified.json
+PrivateNetwork=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateTmp=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+UMask=0027
