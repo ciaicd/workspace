@@ -1,0 +1,14 @@
+{
+  "project": "ciaicd-workspace",
+  "env_file": "/opt/ciaicd/config/workspace.env",
+  "files": [
+    "/opt/ciaicd/config/compose.mac.volumes.yaml",
+    "/opt/ciaicd/config/compose.executor.yaml",
+    "/opt/ciaicd/config/compose.updates.yaml"
+  ],
+  "channel": "/opt/ciaicd/update-channel",
+  "state": "/opt/ciaicd/updater",
+  "public_key": "/opt/ciaicd/config/ciaicd-release.pub",
+  "cosign": "/opt/homebrew/bin/cosign",
+  "storage_mode": "volumes"
+}

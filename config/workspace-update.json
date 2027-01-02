@@ -1,0 +1,6 @@
+{
+  "strategy": "compose-v1",
+  "version": "2.2.7",
+  "platform": "linux/arm64",
+  "digest": "sha256:caf23e5b13f7e52a7d85ac0c7a2db2eb0202b568e45ea1a0628855a45edd977c"
+}

@@ -1,0 +1,288 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CIAICD passive evidence v2",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "schema",
+        "context",
+        "complete",
+        "observations",
+        "proofs",
+        "parts",
+        "manifest"
+      ],
+      "properties": {
+        "schema": {
+          "const": 2
+        },
+        "context": {
+          "type": "object",
+          "description": "Opaque server-issued object. Must match the stored run exactly.",
+          "required": [
+            "run",
+            "project",
+            "repo",
+            "service",
+            "lane",
+            "environment",
+            "environment_revision",
+            "deployment",
+            "verification",
+            "commit",
+            "artifact",
+            "publisher",
+            "revision",
+            "profile",
+            "digest",
+            "inventory",
+            "routes"
+          ]
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "observations": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6400000000
+        },
+        "proofs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "index",
+              "authenticated",
+              "executed",
+              "rules"
+            ],
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              },
+              "authenticated": {
+                "type": "boolean"
+              },
+              "executed": {
+                "type": "boolean"
+              },
+              "rules": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,8}(-[0-9]{1,6})?$"
+                },
+                "minItems": 0,
+                "maxItems": 512
+              }
+            },
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "index",
+              "items",
+              "digest"
+            ],
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 63
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "plugin",
+                    "rule",
+                    "risk",
+                    "confidence",
+                    "cwe",
+                    "count",
+                    "role",
+                    "method",
+                    "kind",
+                    "path",
+                    "parameter",
+                    "parameter_type"
+                  ],
+                  "properties": {
+                    "plugin": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 999999999
+                    },
+                    "rule": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,8}(-[0-9]{1,6})?$"
+                    },
+                    "risk": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 3
+                    },
+                    "confidence": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 4
+                    },
+                    "cwe": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 999999
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000000
+                    },
+                    "role": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9._-]{1,72}$"
+                    },
+                    "method": {
+                      "enum": [
+                        "GET",
+                        "POST",
+                        "HEAD",
+                        "PUT",
+                        "DELETE",
+                        "PATCH",
+                        "OPTIONS"
+                      ]
+                    },
+                    "kind": {
+                      "enum": [
+                        null,
+                        "ui",
+                        "api"
+                      ]
+                    },
+                    "path": {
+                      "type": [
+                        "null",
+                        "string"
+                      ],
+                      "maxLength": 180
+                    },
+                    "parameter": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9._-]{1,72}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "parameter_type": {
+                      "enum": [
+                        null,
+                        "unknown",
+                        "query",
+                        "body",
+                        "path",
+                        "cookie",
+                        "header"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "minItems": 0,
+                "maxItems": 100
+              },
+              "digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 64
+        },
+        "manifest": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "schema",
+        "context",
+        "status",
+        "cause"
+      ],
+      "properties": {
+        "schema": {
+          "const": 2
+        },
+        "context": {
+          "type": "object",
+          "description": "Opaque server-issued object. Must match the stored run exactly.",
+          "required": [
+            "run",
+            "project",
+            "repo",
+            "service",
+            "lane",
+            "environment",
+            "environment_revision",
+            "deployment",
+            "verification",
+            "commit",
+            "artifact",
+            "publisher",
+            "revision",
+            "profile",
+            "digest",
+            "inventory",
+            "routes"
+          ]
+        },
+        "status": {
+          "const": "error"
+        },
+        "cause": {
+          "enum": [
+            "login_failed",
+            "provider_unavailable",
+            "invalid_report",
+            "timeout",
+            "rules_missing"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  ]
+}

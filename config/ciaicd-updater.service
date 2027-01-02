@@ -1,0 +1,21 @@
+[Unit]
+Description=CIAICD Workspace signed Compose updates
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+RequiresMountsFor=/srv/ciaicd /etc/ciaicd
+
+[Service]
+Type=simple
+ExecStart=/opt/ciaicd/ciaicd-updater --config /etc/ciaicd/updates.json
+Restart=on-failure
+RestartSec=30
+TimeoutStopSec=15min
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=/etc/ciaicd
+
+[Install]
+WantedBy=multi-user.target
