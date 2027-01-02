@@ -1,0 +1,84 @@
+name: ciaicd-workspace
+services:
+  workspace:
+    image: ${WORKSPACE_IMAGE:?Set WORKSPACE_IMAGE to the verified digest in the environment}
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID, KILL]
+    cgroup: private
+    mem_limit: ${WORKSPACE_MEMORY_LIMIT:-4g}
+    memswap_limit: ${WORKSPACE_MEMORY_LIMIT:-4g}
+    environment:
+      CIAICD_AUTO_DEVELOPMENT_SETUP: "${CIAICD_AUTO_DEVELOPMENT_SETUP:-true}"
+      CIAICD_ADMIN_USER: admin
+      CIAICD_ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+      CIAICD_DEVELOPER_BOOTSTRAP: "1"
+      CIAICD_DEVELOPER_CHECKOUTS: "1"
+      CIAICD_WORKBENCH_VERSIONS_DIR: /var/lib/ciaicd/workspace-versions
+      CIAICD_PUBLIC_URL: http://127.0.0.1:7070
+      CIAICD_REMOTE_MCP_URL: https://${WORKSPACE_MCP_HOST:?Set WORKSPACE_MCP_HOST to your public DNS hostname}/mcp
+      CIAICD_WORKER_CONCURRENCY: "${WORKSPACE_WORKER_CONCURRENCY:-1}"
+      CIAICD_JOB_MAX_MEMORY_MIB: "${WORKSPACE_JOB_MAX_MEMORY_MIB:-2048}"
+      CIAICD_VAULT_MASTER_KEY_FILE: /run/secrets/vault_key
+      CIAICD_BROWSER_ORIGINS: ${CIAICD_BROWSER_ORIGINS:-}
+      CIAICD_BROWSER_RUNNER_SHA256: ${CIAICD_BROWSER_RUNNER_SHA256:-}
+    ports:
+      - "127.0.0.1:7070:7070"
+    volumes:
+      # Suppress the unused VOLUME inherited from the PostgreSQL base image.
+      - type: bind
+        source: ${WORKSPACE_STORAGE_ROOT:?Set an existing absolute persistent directory}/postgres-compat
+        target: /var/lib/postgresql/data
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${WORKSPACE_STORAGE_ROOT:?Set an existing absolute persistent directory}/database-identity
+        target: /var/lib/ciaicd-identity
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${WORKSPACE_STORAGE_ROOT:?Set an existing absolute persistent directory}/workspace-data
+        target: /var/lib/ciaicd
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${WORKSPACE_STORAGE_ROOT:?Set an existing absolute persistent directory}/workspace-docker
+        target: /var/lib/docker
+        bind: {create_host_path: false}
+    secrets: [admin_password, vault_key]
+    stop_grace_period: 40s
+    restart: unless-stopped
+
+  mcp-gateway:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    environment:
+      CIAICD_MCP_UPSTREAM: workspace:7070
+      CIAICD_MCP_SITE: "${WORKSPACE_MCP_HOST:?Set WORKSPACE_MCP_HOST to your public DNS hostname}"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - type: bind
+        source: ./Caddyfile.mcp
+        target: /etc/caddy/Caddyfile
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${WORKSPACE_STORAGE_ROOT:?Set an existing absolute persistent directory}/caddy-data
+        target: /data
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${WORKSPACE_STORAGE_ROOT:?Set an existing absolute persistent directory}/caddy-config
+        target: /config
+        bind: {create_host_path: false}
+    depends_on:
+      workspace:
+        condition: service_healthy
+    mem_limit: 256m
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+secrets:
+  admin_password:
+    file: ${WORKSPACE_ADMIN_PASSWORD_FILE:-./admin-password}
+  vault_key:
+    file: ${WORKSPACE_VAULT_KEY_FILE:-./vault.key}

@@ -1,0 +1,14 @@
+{
+  "storage_mode": "bind",
+  "project": "ciaicd-workspace",
+  "env_file": "/etc/ciaicd/workspace.env",
+  "files": [
+    "/etc/ciaicd/compose.bind.yaml",
+    "/etc/ciaicd/compose.executor.yaml",
+    "/etc/ciaicd/compose.updates.yaml"
+  ],
+  "channel": "/srv/ciaicd/update-channel",
+  "state": "/srv/ciaicd/updater",
+  "public_key": "/etc/ciaicd/ciaicd-release.pub",
+  "cosign": "/usr/local/bin/cosign"
+}
